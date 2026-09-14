@@ -37,3 +37,6 @@ desktop.ini
 
 # macOS
 .DS_StoreGEMINI.MD
+
+# local rules
+GEMINI.MD

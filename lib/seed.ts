@@ -71,6 +71,7 @@ export async function seedDatabase() {
     if (customerInsert.rows.length > 0) {
       const juanId = customerInsert.rows[0].id;
       const mariaId = customerInsert.rows[1].id;
+      const pedroId = customerInsert.rows[2].id;
 
       // 7. Seed Sample Orders
       await client.query(`
@@ -81,7 +82,8 @@ export async function seedDatabase() {
         )
         VALUES 
           ('${juanId}', 'delivery', 3, 0, 0, 0, 120.00, 'cash', 'paid', 'delivered'),
-          ('${mariaId}', 'delivery', 1, 0, 0, 1, 240.00, 'gcash', 'paid', 'pending');
+          ('${mariaId}', 'delivery', 1, 0, 0, 1, 240.00, 'gcash', 'paid', 'pending'),
+          ('${pedroId}', 'delivery', 2, 0, 0, 0, 70.00, 'cash', 'unpaid', 'delivered');
       `);
     }
 

@@ -1,15 +1,24 @@
+import { fetchPosDashboardData, fetchLatestOrders } from "@/lib/data";
+import PosTicker from "@/app/ui/dashboard/cards";
+import OrderQueue from "@/app/ui/dashboard/order-queue";
 export default async function DashboardPage() {
+  const [metrics, orders] = await Promise.all([
+    fetchPosDashboardData(),
+    fetchLatestOrders(),
+  ]);
   return (
-    <div className="rounded-xl border border-dashed border-neutral-300 bg-white/60 p-8 text-center shadow-xs">
-      <div className="mx-auto flex h-10 w-10 items-center justify-center rounded-full bg-blue-100 text-blue-600 text-lg mb-2">
-        💧
+    <div className="space-y-4">
+      {/* Top Ticker Ribbon */}
+      <PosTicker metrics={metrics} />
+
+      <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-start">
+        {/* Left Column */}
+        <div className="lg:col-span-7">
+          <OrderQueue orders={orders} />
+        </div>
+        {/* Right Column */}
+        <div className="lg:col-span-4"></div>
       </div>
-      <h2 className="text-sm font-bold text-[rgb(38,38,38)] uppercase tracking-wider">
-        Main Dashboard Canvas
-      </h2>
-      <p className="text-xs text-[rgb(38,38,38)]/70 mt-1 max-w-sm mx-auto">
-        As we build each component, they will mount directly into this area.
-      </p>
     </div>
   );
 }
