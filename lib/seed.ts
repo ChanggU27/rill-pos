@@ -1,14 +1,13 @@
 import pool from "./db";
-import bcrypt from "bcryptjs";
 
 export async function seedDatabase() {
   const client = await pool.connect();
 
   try {
-    // 1. Enable UUID extension for unique IDs
+    // 1. Enable UUID extension
     await client.query(`CREATE EXTENSION IF NOT EXISTS "uuid-ossp";`);
 
-    // 2. Create Users Table
+    // 2. Users Table
     await client.query(`
       CREATE TABLE IF NOT EXISTS users (
         id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
@@ -19,7 +18,7 @@ export async function seedDatabase() {
       );
     `);
 
-    // 3. Create Customers Table
+    // 3. Customers Table
     await client.query(`
       CREATE TABLE IF NOT EXISTS customers (
         id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
@@ -30,18 +29,19 @@ export async function seedDatabase() {
       );
     `);
 
-    // 4. Create Orders Table
+    // 4. Orders Table
     await client.query(`
       CREATE TABLE IF NOT EXISTS orders (
         id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
         customer_id UUID REFERENCES customers(id) ON DELETE CASCADE,
-        order_type VARCHAR(20) NOT NULL CHECK (order_type IN ('delivery', 'pickup')),
+        order_type VARCHAR(20) NOT NULL DEFAULT 'delivery' CHECK (order_type IN ('delivery', 'pickup')),
+        water_type VARCHAR(20) DEFAULT 'mineral',
         round_refill_qty INT DEFAULT 0,
         slim_refill_qty INT DEFAULT 0,
         new_round_qty INT DEFAULT 0,
         new_slim_qty INT DEFAULT 0,
         total_amount NUMERIC(10, 2) NOT NULL,
-        payment_method VARCHAR(20) NOT NULL CHECK (payment_method IN ('cash', 'gcash')),
+        payment_method VARCHAR(20) NOT NULL CHECK (payment_method IN ('cash', 'online')),
         payment_status VARCHAR(20) NOT NULL CHECK (payment_status IN ('paid', 'unpaid')),
         status VARCHAR(20) NOT NULL CHECK (status IN ('pending', 'delivered', 'cancelled')),
         created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
@@ -49,47 +49,30 @@ export async function seedDatabase() {
       );
     `);
 
-    // 5. Seed Initial User (Admin/Staff)
-    const hashedPassword = await bcrypt.hash("admin123", 10);
+    // 5. Database Indexes
+    // Developer note: Foreign keys and date ranges are the most frequent filters in our queries.
+    // Indexing these keeps the dashboard fast even when order history reaches tens of thousands of rows.
     await client.query(`
-      INSERT INTO users (name, email, password)
-      VALUES ('Staff Admin', 'admin@waterstation.com', '${hashedPassword}')
-      ON CONFLICT (email) DO NOTHING;
+      CREATE INDEX IF NOT EXISTS idx_orders_customer_id ON orders(customer_id);
+      CREATE INDEX IF NOT EXISTS idx_orders_created_at ON orders(created_at DESC);
+      CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status, payment_status);
+      CREATE INDEX IF NOT EXISTS idx_customers_name ON customers(name);
     `);
 
-    // 6. Seed Sample Customers
-    const customerInsert = await client.query(`
-      INSERT INTO customers (name, phone, address)
-      VALUES 
-        ('Juan Dela Cruz', '0917-123-4567', '123 Sampaguita St., Brgy. 171, Caloocan City'),
-        ('Maria Santos', '0918-987-6543', 'Block 4 Lot 12 Phase 2, Camarin, Caloocan City'),
-        ('Pedro Penduko', '0922-555-7890', '45 Bagong Silang, Caloocan City')
-      RETURNING id, name;
+    // 6. Clear out mock orders and customers
+    await client.query(`TRUNCATE TABLE orders, customers CASCADE;`);
+
+    // 7. Update constraint on empty table
+    await client.query(`
+      ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_payment_method_check;
+      ALTER TABLE orders ADD CONSTRAINT orders_payment_method_check CHECK (payment_method IN ('cash', 'online'));
     `);
 
-    // Only seed orders if customers were freshly inserted
-    if (customerInsert.rows.length > 0) {
-      const juanId = customerInsert.rows[0].id;
-      const mariaId = customerInsert.rows[1].id;
-      const pedroId = customerInsert.rows[2].id;
-
-      // 7. Seed Sample Orders
-      await client.query(`
-        INSERT INTO orders (
-          customer_id, order_type, round_refill_qty, slim_refill_qty, 
-          new_round_qty, new_slim_qty, total_amount, payment_method, 
-          payment_status, status
-        )
-        VALUES 
-          ('${juanId}', 'delivery', 3, 0, 0, 0, 120.00, 'cash', 'paid', 'delivered'),
-          ('${mariaId}', 'delivery', 1, 0, 0, 1, 240.00, 'gcash', 'paid', 'pending'),
-          ('${pedroId}', 'delivery', 2, 0, 0, 0, 70.00, 'cash', 'unpaid', 'delivered');
-      `);
-    }
-
-    console.log("Database seeded successfully!");
+    console.log(
+      "Database initialized with indexes and mineral delivery defaults!",
+    );
   } catch (error) {
-    console.error("Error seeding database:", error);
+    console.error("Error resetting database:", error);
     throw error;
   } finally {
     client.release();

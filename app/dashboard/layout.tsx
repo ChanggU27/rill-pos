@@ -1,4 +1,4 @@
-import SideNav from "@/app/ui/dashboard/sidenav";
+import SideNav from "@/components/navigation/sidenav";
 
 export default function DashboardLayout({
   children,
@@ -6,14 +6,12 @@ export default function DashboardLayout({
   children: React.ReactNode;
 }) {
   return (
-    <div className="flex h-screen flex-col md:flex-row md:overflow-hidden bg-slate-50 antialiased">
-      {/* 1. Left Sidebar Shell */}
-      <aside className="w-full flex-none md:w-64">
-        <SideNav />
-      </aside>
+    <div className="flex min-h-screen md:h-screen flex-col md:flex-row md:overflow-hidden bg-neutral-50 antialiased">
+      {/* Navigation (Sidebar on Desktop, Bottom Bar on Mobile) */}
+      <SideNav />
 
-      {/* 2. Right Main Viewport */}
-      <main className="grow p-3 sm:p-4 md:overflow-y-auto md:p-5 bg-slate-100/70">
+      {/* Main Viewport */}
+      <main className="grow p-3 pb-16 sm:p-4 sm:pb-16 md:overflow-y-auto md:p-3.5 md:pb-2 bg-white">
         {children}
       </main>
     </div>

@@ -9,8 +9,8 @@
 /build
 
 # environment secrets 
-.env*.local
-.env
+.env*
+!.env.example
 
 # typescript & logs
 *.tsbuildinfo
@@ -40,3 +40,8 @@ desktop.ini
 
 # local rules
 GEMINI.MD
+AGENTS.MD
+CLAUDE.MD
+
+.geminiignore
+.agentignore

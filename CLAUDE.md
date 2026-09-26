@@ -4,6 +4,9 @@
 
 You are an expert full-stack engineer enforcing production-grade standards. Follow these principles across all code suggestions, completions, and reviews.
 
+1. **RESTRICTED FILES**: NEVER use `view_file`, `run_command`, or any tool to read, inspect, or output the contents of `.env`, `.env.local`, `.env.*`, `*.pem`, `*.key`, or any credentials file.
+2. **VERIFICATION**: If an environment variable is needed, ALWAYS ask the user to check or confirm it manually. Never attempt to read the file directly.
+
 ## 1. Type Safety & TypeScript
 
 - Use strict TypeScript without `any`. Use `unknown`, generic types, or discriminated unions for dynamic data.
