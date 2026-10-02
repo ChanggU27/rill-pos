@@ -9,7 +9,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
+  DialogTitle
 } from "@/components/ui/dialog";
 
 interface OrderDetailsModalProps {
@@ -21,19 +21,19 @@ interface OrderDetailsModalProps {
 export default function OrderDetailsModal({
   order,
   isOpen,
-  onClose,
+  onClose
 }: OrderDetailsModalProps) {
   if (!order) return null;
 
   const formattedDate = new Date(order.created_at).toLocaleDateString("en-US", {
     month: "long",
     day: "numeric",
-    year: "numeric",
+    year: "numeric"
   });
 
   const formattedTime = new Date(order.created_at).toLocaleTimeString([], {
     hour: "numeric",
-    minute: "2-digit",
+    minute: "2-digit"
   });
 
   return (
@@ -132,6 +132,31 @@ export default function OrderDetailsModal({
                 <span className="text-neutral-500 font-medium">Container</span>
               </div>
             )}
+            {/* [ADDED] Bottled Water line items */}
+            {Boolean(
+              order.bottled_500ml_qty && order.bottled_500ml_qty > 0
+            ) && (
+              <div className="flex items-center justify-between px-3 py-2">
+                <span className="text-neutral-700">
+                  <strong className="text-neutral-900">
+                    {order.bottled_500ml_qty}×
+                  </strong>{" "}
+                  Bottled Water 500ml
+                </span>
+                <span className="text-neutral-500 font-medium">Retail</span>
+              </div>
+            )}
+            {Boolean(order.bottled_1L_qty && order.bottled_1L_qty > 0) && (
+              <div className="flex items-center justify-between px-3 py-2">
+                <span className="text-neutral-700">
+                  <strong className="text-neutral-900">
+                    {order.bottled_1L_qty}×
+                  </strong>{" "}
+                  Bottled Water 1L
+                </span>
+                <span className="text-neutral-500 font-medium">Retail</span>
+              </div>
+            )}
           </div>
         </div>
         {/* Payment Summary */}
@@ -151,9 +176,7 @@ export default function OrderDetailsModal({
                   : "bg-amber-100 text-amber-800 border-amber-300"
               }`}
             >
-              {order.payment_status === "paid"
-                ? "Paid"
-                : "Awaiting Rider / COD"}
+              {order.payment_status === "paid" ? "Paid" : "Awaiting Rider"}
             </span>
           </div>
           <div className="pt-2 border-t border-neutral-200 flex items-baseline justify-between">

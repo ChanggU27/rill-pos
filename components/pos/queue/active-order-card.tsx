@@ -14,7 +14,7 @@ export function OrderQueueCard({
   order,
   onSelect,
   onCancel,
-  onUndo,
+  onUndo
 }: OrderQueueCardProps) {
   const isUnpaid = order.payment_status === "unpaid";
 
@@ -75,12 +75,12 @@ export function OrderQueueCard({
         {/* Containers breakdown */}
         <div className="flex items-center gap-1.5 text-xs flex-wrap">
           {order.round_refill_qty > 0 && (
-            <span className="border border-neutral-300 bg-white text-neutral-800 px-2 py-0.5 rounded text-[11px] whitespace-nowrap shadow-2xs font-medium">
+            <span className="border border-sky-200 bg-sky-50 text-sky-800 px-2 py-0.5 rounded text-[11px] whitespace-nowrap shadow-2xs font-medium">
               {order.round_refill_qty}x Round
             </span>
           )}
           {order.slim_refill_qty > 0 && (
-            <span className="border border-neutral-300 bg-white text-neutral-800 px-2 py-0.5 rounded text-[11px] whitespace-nowrap shadow-2xs font-medium">
+            <span className="border border-sky-200 bg-sky-50 text-sky-800 px-2 py-0.5 rounded text-[11px] whitespace-nowrap shadow-2xs font-medium">
               {order.slim_refill_qty}x Slim
             </span>
           )}
@@ -92,6 +92,16 @@ export function OrderQueueCard({
           {order.new_slim_qty > 0 && (
             <span className="border border-neutral-300 bg-white text-neutral-600 px-2 py-0.5 rounded text-[11px] whitespace-nowrap shadow-2xs">
               +{order.new_slim_qty} New Slim
+            </span>
+          )}
+          {Boolean(order.bottled_500ml_qty && order.bottled_500ml_qty > 0) && (
+            <span className="border border-neutral-300 bg-white text-neutral-600 px-2 py-0.5 rounded text-[11px] whitespace-nowrap shadow-2xs">
+              {order.bottled_500ml_qty}x 500ml
+            </span>
+          )}
+          {Boolean(order.bottled_1L_qty && order.bottled_1L_qty > 0) && (
+            <span className="border border-neutral-300 bg-white text-neutral-600 px-2 py-0.5 rounded text-[11px] whitespace-nowrap shadow-2xs">
+              {order.bottled_1L_qty}x 1L
             </span>
           )}
         </div>

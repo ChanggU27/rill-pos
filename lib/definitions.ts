@@ -2,11 +2,17 @@ import { z } from "zod";
 
 // Any price adjustment in the business must only be changed here to avoid billing divergence.
 export const PRICING = {
-  refill: 35, // ₱35 flat rate per 5-gallon mineral refill
+  refill: 35,
   containers: {
-    round: 150, // ₱150 per new round container
-    slim: 150, // ₱150 per new slim container
+    round: 150,
+    slim: 150
   },
+  bottledWater: {
+    size500ml: 10,
+    size1L: 15,
+    case500mlCount: 24,
+    case1LCount: 24
+  }
 } as const;
 
 export type WaterType = "mineral";
@@ -18,16 +24,52 @@ export type OrderStatus = "pending" | "delivered" | "cancelled";
 // Shared deterministic billing calculation used by both client UI and server actions.
 // Guarantees that neither network latency nor client manipulation can produce mismatched invoices.
 export function calculateOrderTotal(quantities: {
-  roundRefillQty: number;
-  slimRefillQty: number;
-  newRoundQty: number;
-  newSlimQty: number;
+  roundRefillQty?: number;
+  slimRefillQty?: number;
+  newRoundQty?: number;
+  newSlimQty?: number;
+  bottled500mlQty?: number;
+  bottled1LQty?: number;
 }): number {
-  const totalRefills = quantities.roundRefillQty + quantities.slimRefillQty;
-  const refillTotal = totalRefills * PRICING.refill;
-  const newRoundTotal = quantities.newRoundQty * PRICING.containers.round;
-  const newSlimTotal = quantities.newSlimQty * PRICING.containers.slim;
-  return refillTotal + newRoundTotal + newSlimTotal;
+  const roundRefills = quantities.roundRefillQty || 0;
+  const slimRefills = quantities.slimRefillQty || 0;
+  const newRound = quantities.newRoundQty || 0;
+  const newSlim = quantities.newSlimQty || 0;
+  const bottled500ml = quantities.bottled500mlQty || 0;
+  const bottled1L = quantities.bottled1LQty || 0;
+
+  const refillTotal = (roundRefills + slimRefills) * PRICING.refill;
+  const newRoundTotal = newRound * PRICING.containers.round;
+  const newSlimTotal = newSlim * PRICING.containers.slim;
+  const bottled500mlTotal = bottled500ml * PRICING.bottledWater.size500ml;
+  const bottled1LTotal = bottled1L * PRICING.bottledWater.size1L;
+
+  return (
+    refillTotal +
+    newRoundTotal +
+    newSlimTotal +
+    bottled500mlTotal +
+    bottled1LTotal
+  );
+}
+
+export function calculateTotalGallons(quantities: {
+  roundRefillQty?: number;
+  slimRefillQty?: number;
+  newRoundQty?: number;
+  newSlimQty?: number;
+  bottled500mlQty?: number;
+  bottled1LQty?: number;
+}): number {
+  const containerGallons =
+    ((quantities.roundRefillQty || 0) + (quantities.slimRefillQty || 0)) * 5;
+
+  const liters =
+    (quantities.bottled500mlQty || 0) * 0.5 +
+    (quantities.bottled1LQty || 0) * 1.0;
+  const bottleGallons = liters / 3.78541;
+
+  return Math.round((containerGallons + bottleGallons) * 10) / 10;
 }
 
 // EWliminates unpredictable try/catch behaviors across Server Actions.
@@ -67,16 +109,24 @@ export type Order = {
   customer_name?: string;
   customer_phone?: string;
   customer_address?: string;
+
   user_id?: string;
   order_type: OrderType | "pickup";
   water_type?: WaterType | "purified" | "alkaline";
+
   round_refill_qty: number;
   slim_refill_qty: number;
+
   new_round_qty: number;
   new_slim_qty: number;
+  bottled_500ml_qty?: number;
+  bottled_1L_qty?: number;
+
   total_amount: number;
+
   payment_method: PaymentMethod | "gcash";
   payment_status: PaymentStatus;
+
   status: OrderStatus;
   created_at: string;
   updated_at: string;
@@ -88,23 +138,56 @@ export type DailyRevenueStat = {
   gallons: number;
 };
 
+export type InventoryItem = {
+  id: string;
+  name: string;
+  category: "container" | "bottled_water";
+  stock: number;
+  low_stock_threshold: number;
+  unit: string;
+  unit_price: number;
+  updated_at: string | Date;
+};
+
+export type InventoryLogReason =
+  | "manual_adjustment"
+  | "pos_sale"
+  | "order_cancelled"
+  | "restock";
+
+export type InventoryLog = {
+  id: string;
+  item_id: string;
+  item_name?: string;
+  item_unit?: string;
+  change_qty: number;
+  previous_stock: number;
+  new_stock: number;
+  reason: InventoryLogReason;
+  reference_id?: string | null;
+  notes?: string | null;
+  created_at: string | Date;
+};
+
 export type PosMetrics = {
   numberOfOrders: number;
   totalPaidRevenue: number;
+
   cashRevenue: number;
   onlineRevenue: number;
-  gcashRevenue: number;
+
   unpaidReceivables: number;
   numberOfPendingOrders: number;
   numberOfCustomers: number;
+
   totalRoundRefills: number;
   totalSlimRefills: number;
   totalNewContainers: number;
   totalNewRoundContainers: number;
   totalNewSlimContainers: number;
-  totalNewBottles?: number;
-  totalNewRoundBottles?: number;
-  totalNewSlimBottles?: number;
+  totalBottled500ml: number;
+  totalBottled1L: number;
+  totalRetailSold: number;
 };
 
 // Coerces stringified numeric inputs from FormData or JSON payloads into non-negative integers.
@@ -116,20 +199,32 @@ export const CreateOrderSchema = z
     slimRefillQty: z.coerce.number().int().min(0, "Must be 0 or greater"),
     newRoundQty: z.coerce.number().int().min(0, "Must be 0 or greater"),
     newSlimQty: z.coerce.number().int().min(0, "Must be 0 or greater"),
+    bottled500mlQty: z.coerce
+      .number()
+      .int()
+      .min(0, "Must be 0 or greater")
+      .default(0),
+    bottled1LQty: z.coerce
+      .number()
+      .int()
+      .min(0, "Must be 0 or greater")
+      .default(0),
+
     paymentMethod: z.enum(["cash", "online"]),
-    paymentStatus: z.enum(["paid", "unpaid"]),
+    paymentStatus: z.enum(["paid", "unpaid"])
   })
   .refine(
     (data) =>
-      data.roundRefillQty > 0 ||
-      data.slimRefillQty > 0 ||
-      data.newRoundQty > 0 ||
-      data.newSlimQty > 0,
+      (data.roundRefillQty || 0) > 0 ||
+      (data.slimRefillQty || 0) > 0 ||
+      (data.newRoundQty || 0) > 0 ||
+      (data.newSlimQty || 0) > 0 ||
+      (data.bottled500mlQty || 0) > 0 ||
+      (data.bottled1LQty || 0) > 0,
     {
-      // Prevents empty ghost orders from entering the database and skewing delivery driver logs
       message: "At least one gallon refill or new container must be ordered.",
-      path: ["roundRefillQty"],
-    },
+      path: ["roundRefillQty"]
+    }
   );
 
 // Backwards-compatible alias for existing imports
@@ -138,5 +233,5 @@ export const OrderFormSchema = CreateOrderSchema;
 export const CustomerSchema = z.object({
   name: z.string().trim().min(1, "Customer name is required."),
   phone: z.string().trim().min(7, "A valid phone number is required."),
-  address: z.string().trim().min(3, "A delivery address is required."),
+  address: z.string().trim().min(3, "A delivery address is required.")
 });

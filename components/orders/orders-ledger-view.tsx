@@ -37,6 +37,9 @@ export interface LedgerMetrics {
   ordersCount: number;
   newRoundSold: number;
   newSlimSold: number;
+  bottled500mlSold: number;
+  bottled1LSold: number;
+  totalBottlesSold: number;
 }
 
 interface OrdersLedgerProps {
@@ -44,7 +47,7 @@ interface OrdersLedgerProps {
 }
 
 export function calculateLedgerMetrics(orders: Order[]): LedgerMetrics {
-  return orders.reduce(
+  const result = orders.reduce(
     (acc, order) => {
       const isCancelled = order.status === "cancelled";
       if (isCancelled) return acc;
@@ -57,13 +60,22 @@ export function calculateLedgerMetrics(orders: Order[]): LedgerMetrics {
       const newRound = Number(order.new_round_qty) || 0;
       const newSlim = Number(order.new_slim_qty) || 0;
 
+      const bottled500ml = Number(order.bottled_500ml_qty) || 0;
+      const bottled1L = Number(order.bottled_1L_qty) || 0;
+
+      const bottleGallons = (bottled500ml * 0.5 + bottled1L * 1.0) / 3.78541;
+
       acc.roundRefills += roundRefill;
       acc.slimRefills += slimRefill;
 
       acc.newRoundSold += newRound;
       acc.newSlimSold += newSlim;
 
-      acc.totalGallons += (roundRefill + slimRefill) * 5;
+      acc.bottled500mlSold += bottled500ml;
+      acc.bottled1LSold += bottled1L;
+      acc.totalBottlesSold += bottled500ml + bottled1L;
+
+      acc.totalGallons += (roundRefill + slimRefill) * 5 + bottleGallons;
       acc.ordersCount += 1;
 
       if (isPaid) {
@@ -94,17 +106,34 @@ export function calculateLedgerMetrics(orders: Order[]): LedgerMetrics {
       newRoundSold: 0,
       newSlimSold: 0,
       ordersCount: 0,
-    },
+      bottled500mlSold: 0,
+      bottled1LSold: 0,
+      totalBottlesSold: 0
+    }
   );
+
+  result.totalGallons = Math.round(result.totalGallons * 100) / 100;
+
+  return result;
 }
 
 export default function OrdersLedger({ initialOrders }: OrdersLedgerProps) {
-  const [orders, setOrders] = useState<Order[]>(initialOrders);
+  const [historicalOrders, setHistoricalOrders] = useState<Order[] | null>(
+    null
+  );
   const [dateFilter, setDateFilter] = useState<DateFilter>("today");
   const [customRange, setCustomRange] = useState<DateRange | undefined>(
-    undefined,
+    undefined
   );
   const [isLoading, setIsLoading] = useState(false);
+
+  const isDeepFilter =
+    dateFilter === "thisYear" ||
+    dateFilter === "all" ||
+    (dateFilter === "custom" && Boolean(customRange?.from));
+
+  const orders =
+    isDeepFilter && historicalOrders ? historicalOrders : initialOrders;
 
   useEffect(() => {
     async function loadDeepHistory() {
@@ -132,18 +161,20 @@ export default function OrdersLedger({ initialOrders }: OrdersLedgerProps) {
 
         try {
           const res = await fetch(
-            `/api/orders/historical?start=${start.toISOString()}&end=${end.toISOString()}`,
+            `/api/orders/historical?start=${start.toISOString()}&end=${end.toISOString()}`
           );
           if (!res.ok)
             throw new Error("Failed to fetch historical data from API");
 
           const deepData = await res.json();
-          setOrders(deepData);
+          setHistoricalOrders(deepData);
         } catch (error) {
           console.error("Failed to load historical data", error);
         } finally {
           setIsLoading(false);
         }
+      } else {
+        setHistoricalOrders(null);
       }
     }
 
@@ -175,7 +206,7 @@ export default function OrdersLedger({ initialOrders }: OrdersLedgerProps) {
         if (orderDate < sevenDaysAgo) return false;
       } else if (dateFilter === "30days") {
         const thirtyDaysAgo = new Date(
-          now.getTime() - 30 * 24 * 60 * 60 * 1000,
+          now.getTime() - 30 * 24 * 60 * 60 * 1000
         );
         if (orderDate < thirtyDaysAgo) return false;
       } else if (dateFilter === "thisYear") {
@@ -220,12 +251,12 @@ export default function OrdersLedger({ initialOrders }: OrdersLedgerProps) {
       } else if (dateFilter === "7days") {
         const sevenDaysAgo = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000);
         const fourteenDaysAgo = new Date(
-          now.getTime() - 14 * 24 * 60 * 60 * 1000,
+          now.getTime() - 14 * 24 * 60 * 60 * 1000
         );
         return orderDate >= fourteenDaysAgo && orderDate < sevenDaysAgo;
       } else if (dateFilter === "30days") {
         const thirtyDaysAgo = new Date(
-          now.getTime() - 30 * 24 * 60 * 60 * 1000,
+          now.getTime() - 30 * 24 * 60 * 60 * 1000
         );
         const sixtyDaysAgo = new Date(now.getTime() - 60 * 24 * 60 * 60 * 1000);
         return orderDate >= sixtyDaysAgo && orderDate < thirtyDaysAgo;
@@ -238,7 +269,7 @@ export default function OrdersLedger({ initialOrders }: OrdersLedgerProps) {
           23,
           59,
           59,
-          999,
+          999
         );
         return orderDate >= startOfLastYear && orderDate <= endOfLastYear;
       } else if (dateFilter === "custom" && customRange?.from) {
@@ -294,11 +325,11 @@ export default function OrdersLedger({ initialOrders }: OrdersLedgerProps) {
                 "30days": "Monthly (Last 30 Days)",
                 thisYear: "This Year",
                 all: "All Time",
-                custom: "Custom Range",
+                custom: "Custom Range"
               };
               generateLedgerPDF(
                 filteredOrders,
-                titleMap[dateFilter as keyof typeof titleMap] || "Report",
+                titleMap[dateFilter as keyof typeof titleMap] || "Report"
               );
             }}
             className="inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-mono transition-colors border-neutral-200 bg-neutral-900 text-white hover:bg-neutral-700"
@@ -357,19 +388,25 @@ export default function OrdersLedger({ initialOrders }: OrdersLedgerProps) {
                     legend: {
                       position: "bottom",
                       fontSize: "12px",
-                      formatter: (seriesName: string, opts: any) => {
+                      formatter: (
+                        seriesName: string,
+                        opts?: {
+                          w: { globals: { seriesTotals: number[] } };
+                          seriesIndex: number;
+                        }
+                      ) => {
                         const total =
-                          opts.w.globals.seriesTotals[opts.seriesIndex];
+                          opts?.w.globals.seriesTotals[opts.seriesIndex] ?? 0;
                         return `${seriesName}: ${total.toLocaleString()}`;
-                      },
+                      }
                     },
                     tooltip: {
                       theme: "dark",
                       y: {
                         formatter: (val: number) =>
-                          `${val.toLocaleString()} units`,
-                      },
-                    },
+                          `${val.toLocaleString()} units`
+                      }
+                    }
                   }}
                 />
               ) : (

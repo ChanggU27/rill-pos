@@ -60,6 +60,16 @@ export function OrderCard({ order }: OrderCardProps) {
             +{order.new_slim_qty} New Slim
           </span>
         )}
+        {Boolean(order.bottled_500ml_qty && order.bottled_500ml_qty > 0) && (
+          <span className="bg-neutral-100 text-neutral-600 px-1.5 py-0.5 rounded text-[11px]">
+            {order.bottled_500ml_qty}x 500ml
+          </span>
+        )}
+        {Boolean(order.bottled_1L_qty && order.bottled_1L_qty > 0) && (
+          <span className="bg-neutral-100 text-neutral-600 px-1.5 py-0.5 rounded text-[11px]">
+            {order.bottled_1L_qty}x 1L
+          </span>
+        )}
       </div>
 
       {/* Footer: Channel & Amount */}
@@ -67,8 +77,8 @@ export function OrderCard({ order }: OrderCardProps) {
         <span
           className={`inline-block uppercase font-mono text-[10px] font-medium px-2 py-0.5 rounded ${
             order.payment_method === "online"
-              ? "text-blue-600"
-              : "text-emerald-600"
+              ? "text-blue-600 bg-blue-50"
+              : "text-emerald-600 bg-emerald-50"
           }`}
         >
           {order.payment_method}

@@ -97,7 +97,7 @@ export default function CustomerCombobox({
           <div className="max-h-48 overflow-y-auto divide-y divide-neutral-100 text-xs">
             {filteredCustomers.length === 0 ? (
               <div className="p-3 text-center text-neutral-400 text-xs">
-                No customers match "{search}"
+                No customers match &quot;{search}&quot;
               </div>
             ) : (
               filteredCustomers.map((c) => {

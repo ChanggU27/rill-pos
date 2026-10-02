@@ -8,7 +8,7 @@ import {
   DialogDescription,
   DialogFooter,
   DialogHeader,
-  DialogTitle,
+  DialogTitle
 } from "@/components/ui/dialog";
 
 export interface OrderItemSummary {
@@ -45,7 +45,7 @@ export default function OrderConfirmModal({
   items,
   totalAmount,
   paymentMethod,
-  paymentStatus,
+  paymentStatus
 }: OrderConfirmModalProps) {
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -54,7 +54,7 @@ export default function OrderConfirmModal({
           <div className="flex items-center gap-2">
             <div>
               <DialogTitle className="text-base font-semibold text-neutral-900">
-                Confirm Delivery
+                Confirm Order
               </DialogTitle>
               <DialogDescription className="text-xs text-neutral-500">
                 Review order details before confirming the order.

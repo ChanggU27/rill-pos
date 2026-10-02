@@ -10,13 +10,14 @@ import {
   DialogHeader,
   DialogTitle,
   DialogDescription,
-  DialogFooter,
+  DialogFooter
 } from "@/components/ui/dialog";
 import {
   HomeIcon,
   ClipboardDocumentListIcon,
   UserGroupIcon,
-  ArrowRightEndOnRectangleIcon,
+  ArchiveBoxIcon,
+  ArrowRightEndOnRectangleIcon
 } from "@heroicons/react/24/outline";
 import { logoutUser } from "@/lib/actions";
 import { Droplets } from "lucide-react";
@@ -26,9 +27,10 @@ const navLinks = [
   {
     name: "Orders Ledger",
     href: "/dashboard/orders",
-    icon: ClipboardDocumentListIcon,
+    icon: ClipboardDocumentListIcon
   },
   { name: "Customers", href: "/dashboard/customers", icon: UserGroupIcon },
+  { name: "Inventory", href: "/dashboard/inventory", icon: ArchiveBoxIcon }
 ] as const;
 
 export default function SideNav() {
@@ -79,7 +81,7 @@ export default function SideNav() {
                     "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400",
                     isActive
                       ? "bg-gray-200 text-blue-700 font-semibold"
-                      : "text-neutral-700 hover:bg-gray-200 hover:text-neutral-900",
+                      : "text-neutral-700 hover:bg-gray-200 hover:text-neutral-900"
                   )}
                 >
                   <LinkIcon className="h-5 w-5 shrink-0" />
@@ -122,12 +124,16 @@ export default function SideNav() {
                 "flex flex-col items-center justify-center flex-1 py-1 text-[10px] font-medium transition-colors",
                 isActive
                   ? "text-blue-700 font-semibold"
-                  : "text-neutral-500 hover:text-neutral-900",
+                  : "text-neutral-500 hover:text-neutral-900"
               )}
             >
               <LinkIcon className="h-5 w-5" />
-              <span className="mt-0.5 truncate max-w-[56px] text-center">
-                {link.name === "POS Terminal" ? "POS" : link.name}
+              <span className="mt-0.5 truncate max-w-[58px] text-center">
+                {link.name === "POS Terminal"
+                  ? "POS"
+                  : link.name === "Orders Ledger"
+                  ? "Orders"
+                  : link.name}
               </span>
             </Link>
           );
@@ -152,7 +158,7 @@ export default function SideNav() {
               Are you sure you want to logout?
             </DialogTitle>
             <DialogDescription className="text-sm text-center text-neutral-500 pb-3 border-b">
-              You're about to end your current session, you&apos;ll have to
+              You&apos;re about to end your current session, you&apos;ll have to
               login to access Rill again.
             </DialogDescription>
           </DialogHeader>

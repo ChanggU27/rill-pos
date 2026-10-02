@@ -12,7 +12,7 @@ export async function proxy(request: NextRequest) {
   }
 
   const isProtected = PROTECTED_ROUTES.some((route) =>
-    pathname.startsWith(route),
+    pathname.startsWith(route)
   );
   const isPublic = PUBLIC_ROUTES.some((route) => pathname.startsWith(route));
 
@@ -35,5 +35,5 @@ export async function proxy(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/", "/dashboard/:path*", "/login"],
+  matcher: ["/", "/dashboard/:path*", "/login"]
 };

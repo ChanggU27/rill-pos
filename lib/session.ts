@@ -1,4 +1,4 @@
-import { SignJWT, jwtVerify } from "jose";
+import { SignJWT, jwtVerify, type JWTPayload } from "jose";
 import { cookies } from "next/headers";
 
 export interface SessionPayload {
@@ -23,12 +23,12 @@ function getSecretKey(): Uint8Array {
 
 export async function signSession(
   payload: Omit<SessionPayload, "iat" | "exp">,
-  durationSeconds: number,
+  durationSeconds: number
 ): Promise<string> {
   const secret = getSecretKey();
 
   // SignJWT handles the base64 encoding and HMAC generation safely
-  return await new SignJWT(payload as any)
+  return await new SignJWT(payload as unknown as JWTPayload)
     .setProtectedHeader({ alg: "HS256" }) // Standard algorithm for symmetric secrets
     .setIssuedAt()
     .setExpirationTime(Math.floor(Date.now() / 1000) + durationSeconds)
@@ -36,7 +36,7 @@ export async function signSession(
 }
 
 export async function verifySession(
-  token: string,
+  token: string
 ): Promise<SessionPayload | null> {
   try {
     const secret = getSecretKey();
@@ -54,7 +54,7 @@ export async function verifySession(
 
 export async function createSessionCookie(
   user: { id: string; username: string; name: string },
-  rememberMe: boolean = true,
+  rememberMe: boolean = true
 ) {
   const durationSeconds = rememberMe ? 60 * 60 * 24 * 7 : 60 * 60 * 24;
 
@@ -62,9 +62,9 @@ export async function createSessionCookie(
     {
       userId: user.id,
       username: user.username,
-      name: user.name,
+      name: user.name
     },
-    durationSeconds,
+    durationSeconds
   );
 
   const cookieStore = await cookies();
@@ -73,7 +73,7 @@ export async function createSessionCookie(
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: durationSeconds,
+    maxAge: durationSeconds
   });
 }
 

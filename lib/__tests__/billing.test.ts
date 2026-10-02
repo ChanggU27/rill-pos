@@ -2,7 +2,6 @@ import { describe, it, expect, vi } from "vitest";
 import {
   calculateOrderTotal,
   CreateOrderSchema,
-  PRICING,
 } from "../definitions";
 
 vi.mock("../session", () => ({

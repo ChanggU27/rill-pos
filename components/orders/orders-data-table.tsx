@@ -1,22 +1,20 @@
 "use client";
 
-import { useMemo, useTransition } from "react";
-import { usePathname, useRouter, useSearchParams } from "next/navigation";
-import { useDebouncedCallback } from "use-debounce";
+import { useState, useMemo } from "react";
 import type { Order } from "@/lib/definitions";
 import type {
   PaymentStatusFilter,
-  PaymentMethodFilter,
+  PaymentMethodFilter
 } from "@/components/orders/orders-ledger-view";
 import {
   MagnifyingGlassIcon,
-  ChevronDownIcon,
+  ChevronDownIcon
 } from "@heroicons/react/24/outline";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
-  DropdownMenuItem,
+  DropdownMenuItem
 } from "@/components/ui/dropdown-menu";
 import { OrderTableRow } from "./table/order-row";
 import { OrderCard } from "./table/mobile-order-card";
@@ -27,49 +25,33 @@ interface OrdersTableProps {
 }
 
 export default function OrdersTable({ orders }: OrdersTableProps) {
-  const searchParams = useSearchParams();
-  const pathname = usePathname();
-  const router = useRouter();
+  const [searchTerm, setSearchTerm] = useState("");
+  const [statusFilter, setStatusFilterState] =
+    useState<PaymentStatusFilter>("all");
+  const [methodFilter, setMethodFilterState] =
+    useState<PaymentMethodFilter>("all");
+  const [currentPage, setCurrentPage] = useState(1);
+  const [pageSize, setPageSizeState] = useState(10);
 
-  // Read current filters from the URL
-  const searchTerm = searchParams.get("q") || "";
-  const statusFilter =
-    (searchParams.get("status") as PaymentStatusFilter) || "all";
-  const methodFilter =
-    (searchParams.get("method") as PaymentMethodFilter) || "all";
-  const currentPage = Math.max(1, Number(searchParams.get("page"))) || 1;
-  const rawSize = Number(searchParams.get("size")) || 10;
-  const pageSize = rawSize > 0 && rawSize <= 100 ? rawSize : 10;
-
-  const [isPending, startTransition] = useTransition();
-
-  const updateParams = (updates: Record<string, string | null>) => {
-    const params = new URLSearchParams(searchParams.toString());
-    Object.entries(updates).forEach(([key, value]) => {
-      if (!value || value === "all" || (key === "page" && value === "1")) {
-        params.delete(key);
-      } else {
-        params.set(key, value);
-      }
-    });
-
-    startTransition(() => {
-      router.replace(`${pathname}?${params.toString()}`, { scroll: false });
-    });
+  const handleSearch = (term: string) => {
+    setSearchTerm(term);
+    setCurrentPage(1);
   };
 
-  const handleSearch = useDebouncedCallback((term: string) => {
-    updateParams({ q: term, page: "1" });
-  }, 200);
+  const setStatusFilter = (val: PaymentStatusFilter) => {
+    setStatusFilterState(val);
+    setCurrentPage(1);
+  };
 
-  const setStatusFilter = (val: PaymentStatusFilter) =>
-    updateParams({ status: val, page: "1" });
-  const setMethodFilter = (val: PaymentMethodFilter) =>
-    updateParams({ method: val, page: "1" });
-  const setCurrentPage = (val: number) =>
-    updateParams({ page: val.toString() });
-  const setPageSize = (val: number) =>
-    updateParams({ size: val.toString(), page: "1" });
+  const setMethodFilter = (val: PaymentMethodFilter) => {
+    setMethodFilterState(val);
+    setCurrentPage(1);
+  };
+
+  const setPageSize = (val: number) => {
+    setPageSizeState(val);
+    setCurrentPage(1);
+  };
 
   // Filter orders by search term, payment status, and payment method
   const filteredOrders = useMemo(() => {
@@ -107,7 +89,7 @@ export default function OrdersTable({ orders }: OrdersTableProps) {
           <MagnifyingGlassIcon className="w-4 h-4 text-neutral-400 absolute left-3 top-1/2 -translate-y-1/2 pointer-events-none" />
           <input
             type="text"
-            defaultValue={searchTerm}
+            value={searchTerm}
             onChange={(e) => handleSearch(e.target.value)}
             placeholder="Search customer, phone, or order ID..."
             className="w-full pl-9 pr-4 py-1.5 text-xs bg-white border border-neutral-300 rounded-md focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900 shadow-xs placeholder:text-neutral-400 transition-colors"
@@ -251,11 +233,6 @@ export default function OrdersTable({ orders }: OrdersTableProps) {
 
       {/* 2. Desktop Audit Table */}
       <div className="hidden md:block overflow-x-auto relative">
-        {isPending && (
-          <div className="absolute inset-0 z-20 flex items-center justify-center bg-white/50 backdrop-blur-[1px] transition-all">
-            <div className="w-8 h-8 border-4 border-neutral-200 border-t-neutral-900 rounded-full animate-spin shadow-sm"></div>
-          </div>
-        )}
         <table className="w-full text-left text-xs">
           <thead className="bg-neutral-50 font-semibold uppercase tracking-wider border-b border-neutral-200">
             <tr>

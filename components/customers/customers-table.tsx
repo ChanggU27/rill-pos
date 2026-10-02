@@ -14,7 +14,7 @@ import {
   UserPlusIcon,
   CheckCircleIcon,
   XMarkIcon,
-  ArrowsUpDownIcon,
+  ArrowsUpDownIcon
 } from "@heroicons/react/24/outline";
 import {
   DropdownMenu,
@@ -25,7 +25,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuSub,
   DropdownMenuSubTrigger,
-  DropdownMenuSubContent,
+  DropdownMenuSubContent
 } from "@/components/ui/dropdown-menu";
 
 interface CustomersTableProps {
@@ -33,18 +33,8 @@ interface CustomersTableProps {
 }
 
 export default function CustomersTable({
-  initialCustomers,
+  initialCustomers: customers
 }: CustomersTableProps) {
-  const [prevInitial, setPrevInitial] = useState(initialCustomers);
-  const [customers, setCustomers] =
-    useState<CustomerWithStats[]>(initialCustomers);
-
-  // Sync state cleanly when initialCustomers updates from server revalidation
-  if (initialCustomers !== prevInitial) {
-    setPrevInitial(initialCustomers);
-    setCustomers(initialCustomers);
-  }
-
   const [searchTerm, setSearchTerm] = useState("");
   const [sortOption, setSortOption] = useState<
     | "name-asc"
@@ -90,7 +80,7 @@ export default function CustomersTable({
           (c) =>
             c.name?.toLowerCase().includes(term) ||
             c.phone?.toLowerCase().includes(term) ||
-            c.address?.toLowerCase().includes(term),
+            c.address?.toLowerCase().includes(term)
         )
       : [...customers];
 
@@ -128,7 +118,7 @@ export default function CustomersTable({
   // Pagination calculations
   const totalPages = Math.max(
     1,
-    Math.ceil(filteredCustomers.length / pageSize),
+    Math.ceil(filteredCustomers.length / pageSize)
   );
   const startIndex = (currentPage - 1) * pageSize;
   const endIndex = Math.min(startIndex + pageSize, filteredCustomers.length);
@@ -423,19 +413,6 @@ export default function CustomersTable({
         onClose={() => setIsAddModalOpen(false)}
         onCustomerCreated={(customer) => {
           setSuccessBanner(`Customer "${customer.name}" created successfully.`);
-          setCustomers((prev) => [
-            {
-              id: customer.id,
-              name: customer.name,
-              phone: "phone" in customer ? String(customer.phone) : "",
-              address: "address" in customer ? String(customer.address) : "",
-              created_at: new Date().toISOString(),
-              total_orders: 0,
-              total_spent: 0,
-              last_order_date: null,
-            },
-            ...prev,
-          ]);
         }}
       />
 
@@ -448,26 +425,22 @@ export default function CustomersTable({
           onClose={() => setEditingCustomer(null)}
           onCustomerUpdated={(updated) => {
             setSuccessBanner(
-              `Customer "${updated.name}" updated successfully.`,
-            );
-            setCustomers((prev) =>
-              prev.map((c) => (c.id === updated.id ? { ...c, ...updated } : c)),
+              `Customer "${updated.name}" updated successfully.`
             );
           }}
         />
       )}
 
-      {/* Delete Customer Modal (Admin PIN Protected) */}
+      {/* Delete Customer Modal */}
       {deletingCustomer && (
         <DeleteCustomerModal
           customer={deletingCustomer}
           isOpen={true}
           onClose={() => setDeletingCustomer(null)}
-          onCustomerDeleted={(deletedId) => {
+          onCustomerDeleted={() => {
             setSuccessBanner(
-              `Customer "${deletingCustomer.name}" deleted successfully.`,
+              `Customer "${deletingCustomer.name}" deleted successfully.`
             );
-            setCustomers((prev) => prev.filter((c) => c.id !== deletedId));
           }}
         />
       )}

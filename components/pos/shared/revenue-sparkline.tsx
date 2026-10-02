@@ -53,7 +53,8 @@ export default function RevenueSparkline({
       fixed: { enabled: false },
       x: { show: false },
       y: {
-        formatter: (val, opts: any) => {
+        formatter: (val: number, opts?: { dataPointIndex: number }) => {
+          if (!opts) return `₱${val.toLocaleString()}`;
           // Grab the exact date for this point using the React data array
           const dateStr = formatDateTime(data[opts.dataPointIndex].date).split(
             ",",

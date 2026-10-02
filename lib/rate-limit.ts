@@ -1,14 +1,31 @@
-import { Redis } from "@upstash/redis";
-import { Ratelimit } from "@upstash/ratelimit";
+interface RateiLimitRecord {
+  count: number;
+  resetAt: number;
+}
 
-const redis = new Redis({
-  url: process.env.UPSTASH_REDIS_REST_URL!,
-  token: process.env.UPSTASH_REDIS_REST_TOKEN!,
-});
+const attempts = new Map<string, RateiLimitRecord>();
 
-// Allow only 7 attmpts per username within a 60 second sliding window
-export const loginRateLimiter = new Ratelimit({
-  redis,
-  limiter: Ratelimit.slidingWindow(7, "60 s"),
-  prefix: "ratelimit:login",
-});
+export const loginRateLimiter = {
+  async limit(key: string): Promise<{ success: boolean }> {
+    const now = Date.now();
+
+    const windowMs = 60 * 1000;
+    const maxAttempts = 7;
+
+    const record = attempts.get(key);
+
+    // If there are no record that exists or the 60s window expired, start a new window
+    if (!record || now > record.resetAt) {
+      attempts.set(key, { count: 1, resetAt: now + windowMs });
+      return { success: true };
+    }
+
+    if (record.count >= maxAttempts) {
+      return { success: false };
+    }
+
+    record.count += 1;
+    attempts.set(key, record);
+    return { success: true };
+  }
+};

@@ -26,7 +26,7 @@ export default function OrderQueue({ orders }: OrderQueueProps) {
   const [searchQuery, setSearchQuery] = useState("");
   const [dateRange, setDateRange] = useState<DateRange | undefined>(() => ({
     from: new Date(),
-    to: new Date(),
+    to: new Date()
   }));
 
   const currentDayRef = useRef(new Date().toDateString());
@@ -73,10 +73,10 @@ export default function OrderQueue({ orders }: OrderQueueProps) {
   // 2. Count for each tab on this date
   const allCount = dateOrders.length;
   const pendingCount = dateOrders.filter(
-    (o) => o.payment_status === "unpaid",
+    (o) => o.payment_status === "unpaid"
   ).length;
   const completedCount = dateOrders.filter(
-    (o) => o.payment_status === "paid",
+    (o) => o.payment_status === "paid"
   ).length;
 
   // 3. Apply active tab & search query filters
@@ -100,7 +100,7 @@ export default function OrderQueue({ orders }: OrderQueueProps) {
   const displayOrders = filteredOrders.slice(0, 100);
 
   return (
-    <div className="rounded-lg border border-neutral-300 bg-white overflow-hidden shadow-xs">
+    <div className="rounded-xl border border-neutral-300 bg-white shadow-xs flex flex-col h-[420px] sm:h-[480px] lg:h-[calc(100vh-140px)] overflow-hidden">
       {/* 1. Header Toolbar with Status Tabs & Calendar Range */}
       <OrderQueueToolbar
         orders={orders}
@@ -116,11 +116,10 @@ export default function OrderQueue({ orders }: OrderQueueProps) {
       />
 
       {/* 2. Scrollable Queue Item List */}
-      <div className="relative">
+      <div className="relative flex-1 min-h-0 flex flex-col">
         {/* Top Fade */}
         <div className="pointer-events-none absolute top-0 left-0 right-0 h-4 bg-gradient-to-b from-white to-transparent z-10" />
-
-        <div className="divide-y divide-neutral-200 text-xs max-h-[640px] overflow-y-auto">
+        <div className="divide-y divide-neutral-200 text-xs flex-1 min-h-0 overflow-y-auto">
           {filteredOrders.length === 0 ? (
             <div className="p-8 text-center text-sm text-neutral-500">
               {searchQuery.trim() || activeTab !== "all"
@@ -148,7 +147,7 @@ export default function OrderQueue({ orders }: OrderQueueProps) {
                       action: "cancel",
                       orderId: cancelledOrder.id,
                       customerName: cancelledOrder.customer_name || "Customer",
-                      amount: cancelledOrder.total_amount,
+                      amount: cancelledOrder.total_amount
                     })
                   }
                   onUndo={(undoOrder) =>
@@ -157,7 +156,7 @@ export default function OrderQueue({ orders }: OrderQueueProps) {
                       action: "undo",
                       orderId: undoOrder.id,
                       customerName: undoOrder.customer_name || "Customer",
-                      amount: undoOrder.total_amount,
+                      amount: undoOrder.total_amount
                     })
                   }
                 />

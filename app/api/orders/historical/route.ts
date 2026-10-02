@@ -1,18 +1,34 @@
 import { NextResponse } from "next/server";
 import pool from "@/lib/db";
 import type { Order } from "@/lib/definitions";
+import { getSession } from "@/lib/session";
+import z from "zod";
+
+const HistoricalOrdersQuerySchema = z.object({
+  start: z.string().datetime({ message: "Invalid start date format. ISO string expected." }),
+  end: z.string().datetime({ message: "Invalid end date format. ISO string expected." })
+});
 
 export async function GET(request: Request) {
-  const { searchParams } = new URL(request.url);
-  const start = searchParams.get("start");
-  const end = searchParams.get("end");
+  const session = await getSession();
+  if (!session) {
+    return NextResponse.json({ error: "Unauthorized" }, { status: 401 });
+  }
 
-  if (!start || !end) {
+  const { searchParams } = new URL(request.url);
+  const parseResult = HistoricalOrdersQuerySchema.safeParse({
+    start: searchParams.get("start"),
+    end: searchParams.get("end")
+  });
+
+  if (!parseResult.success) {
     return NextResponse.json(
-      { error: "Missing date parameters" },
-      { status: 400 },
+      { error: parseResult.error.issues[0]?.message || "Invalid parameters." },
+      { status: 400 }
     );
   }
+
+  const { start, end } = parseResult.data;
 
   const query = `
     SELECT 

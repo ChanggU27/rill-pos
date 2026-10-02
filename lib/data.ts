@@ -4,34 +4,65 @@ import type {
   Order,
   PosMetrics,
   CustomerWithStats,
+  DailyRevenueStat
 } from "./definitions";
 
-export function getDailyCutoffDate(now = new Date(), cutoffHour = 0): Date {
-  const formatter = new Intl.DateTimeFormat("en-CA", {
-    timeZone: "Asia/Manila",
-    year: "numeric",
-    month: "2-digit",
-    day: "2-digit",
-    hour: "2-digit",
-    minute: "2-digit",
-    second: "2-digit",
-    hour12: false,
-  });
-  const parts = formatter.formatToParts(now);
-  const getPart = (type: string) => parts.find((p) => p.type === type)!.value;
-  const year = parseInt(getPart("year"), 10);
-  const month = parseInt(getPart("month"), 10) - 1;
-  const day = parseInt(getPart("day"), 10);
-  const hour = parseInt(getPart("hour"), 10);
+import type { InventoryItem, InventoryLog } from "./definitions";
 
-  const cutoffDay = hour < cutoffHour ? day - 1 : day;
-  return new Date(Date.UTC(year, month, cutoffDay, cutoffHour - 8, 0, 0, 0));
+let schemaPromise: Promise<void> | null = null;
+export async function ensureInventorySchema(): Promise<void> {
+  if (!schemaPromise) {
+    schemaPromise = (async () => {
+      try {
+        await pool.query(`
+          ALTER TABLE orders ADD COLUMN IF NOT EXISTS bottled_500ml_qty INT DEFAULT 0;
+          ALTER TABLE orders ADD COLUMN IF NOT EXISTS bottled_1l_qty INT DEFAULT 0;
+          CREATE TABLE IF NOT EXISTS inventory (
+            id VARCHAR(50) PRIMARY KEY,
+            name VARCHAR(100) NOT NULL,
+            category VARCHAR(50) NOT NULL,
+            stock INT NOT NULL DEFAULT 0,
+            low_stock_threshold INT NOT NULL DEFAULT 10,
+            unit VARCHAR(20) NOT NULL DEFAULT 'units',
+            unit_price NUMERIC(10, 2) NOT NULL DEFAULT 0,
+            updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+          );
+          INSERT INTO inventory (id, name, category, stock, low_stock_threshold, unit, unit_price)
+          VALUES 
+            ('round_5gal', 'Round 5-Gallon Container', 'container', 50, 15, 'units', 150),
+            ('slim_5gal', 'Slim 5-Gallon Container', 'container', 30, 15, 'units', 150),
+            ('bottled_500ml', 'Bottled Water (500ml)', 'bottled_water', 120, 48, 'bottles', 10),
+            ('bottled_1l', 'Bottled Water (1 Liter)', 'bottled_water', 60, 48, 'bottles', 15)
+          ON CONFLICT (id) DO UPDATE
+          SET low_stock_threshold = EXCLUDED.low_stock_threshold;
+        
+        CREATE TABLE IF NOT EXISTS inventory_logs (
+          id UUID DEFAULT gen_random_uuid() PRIMARY KEY,
+          item_id VARCHAR(50) NOT NULL REFERENCES inventory(id) ON DELETE CASCADE,
+          change_qty INT NOT NULL,
+          previous_stock INT NOT NULL,
+          new_stock INT NOT NULL,
+          reason VARCHAR(50) NOT NULL,
+          reference_id VARCHAR(100),
+          notes TEXT,
+          created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        );
+        CREATE INDEX IF NOT EXISTS idx_inventory_logs_created_at ON inventory_logs(created_at DESC);
+        CREATE INDEX IF NOT EXISTS idx_inventory_logs_item ON inventory_logs(item_id, created_at DESC);
+          `);
+      } catch (error) {
+        console.error("Database Error [ensureInventorySchema]:", error);
+        schemaPromise = null;
+      }
+    })();
+  }
+  return schemaPromise;
 }
 
 // 1. Comprehensive POS & Operations metrics
 export async function fetchPosDashboardData(): Promise<PosMetrics> {
   try {
-    const cutoffDate = getDailyCutoffDate();
+    await ensureInventorySchema();
     const ordersStatsPromise = pool.query<{
       total_orders: string;
       total_paid: string;
@@ -44,32 +75,38 @@ export async function fetchPosDashboardData(): Promise<PosMetrics> {
       total_new_bottles: string;
       total_new_round: string;
       total_new_slim: string;
-    }>(
-      `
+      total_bottled_500ml: string;
+      total_bottled_1l: string;
+    }>(`
+      WITH today_orders AS (
+        SELECT *
+        FROM orders
+        WHERE status != 'cancelled'
+          AND (created_at AT TIME ZONE 'Asia/Manila')::date = (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Manila')::date
+      )
       SELECT 
-        COUNT(CASE WHEN created_at >= $1 THEN 1 END) AS total_orders,
+        COUNT(*) AS total_orders,
         COALESCE(SUM(CASE WHEN payment_status = 'paid' THEN total_amount ELSE 0 END), 0) AS total_paid,
         COALESCE(SUM(CASE WHEN payment_status = 'paid' AND payment_method = 'cash' THEN total_amount ELSE 0 END), 0) AS cash_paid,
         COALESCE(SUM(CASE WHEN payment_status = 'paid' AND payment_method IN ('online', 'gcash') THEN total_amount ELSE 0 END), 0) AS online_paid,
-        COALESCE(SUM(CASE WHEN payment_status = 'unpaid' AND created_at >= $1 THEN total_amount ELSE 0 END), 0) AS unpaid,
-        COUNT(CASE WHEN payment_status = 'unpaid' AND created_at >= $1 THEN 1 END) AS pending_orders,
-        COALESCE(SUM(CASE WHEN created_at >= $1 THEN round_refill_qty ELSE 0 END), 0) AS total_round_refills,
-        COALESCE(SUM(CASE WHEN created_at >= $1 THEN slim_refill_qty ELSE 0 END), 0) AS total_slim_refills,
-        COALESCE(SUM(CASE WHEN created_at >= $1 THEN new_round_qty + new_slim_qty ELSE 0 END), 0) AS total_new_bottles,
-        COALESCE(SUM(CASE WHEN created_at >= $1 THEN new_round_qty ELSE 0 END), 0) AS total_new_round,
-        COALESCE(SUM(CASE WHEN created_at >= $1 THEN new_slim_qty ELSE 0 END), 0) AS total_new_slim
-      FROM orders
-      WHERE status != 'cancelled'
-        AND (created_at >= $1 OR updated_at >= $1);
-    `,
-      [cutoffDate],
-    );
+        COALESCE(SUM(CASE WHEN payment_status = 'unpaid' THEN total_amount ELSE 0 END), 0) AS unpaid,
+        COUNT(CASE WHEN payment_status = 'unpaid' THEN 1 END) AS pending_orders,
+        COALESCE(SUM(round_refill_qty), 0) AS total_round_refills,
+        COALESCE(SUM(slim_refill_qty), 0) AS total_slim_refills,
+        COALESCE(SUM(new_round_qty + new_slim_qty), 0) AS total_new_bottles,
+        COALESCE(SUM(new_round_qty), 0) AS total_new_round,
+        COALESCE(SUM(new_slim_qty), 0) AS total_new_slim,
+        COALESCE(SUM(bottled_500ml_qty), 0) AS total_bottled_500ml,
+        COALESCE(SUM(bottled_1l_qty), 0) AS total_bottled_1l
+      FROM today_orders;
+    `);
+
     const customerCountPromise = pool.query<{ count: string }>(
-      "SELECT COUNT(*) AS count FROM customers",
+      "SELECT COUNT(*) AS count FROM customers"
     );
     const [ordersRes, customerRes] = await Promise.all([
       ordersStatsPromise,
-      customerCountPromise,
+      customerCountPromise
     ]);
     const row = ordersRes.rows[0];
     const onlineAmount = Number(row?.online_paid ?? 0);
@@ -77,13 +114,16 @@ export async function fetchPosDashboardData(): Promise<PosMetrics> {
     const totalNewRound = Number(row?.total_new_round ?? 0);
     const totalNewSlim = Number(row?.total_new_slim ?? 0);
     const totalNewContainers = Number(row?.total_new_bottles ?? 0);
+    const totalBottled500ml = Number(row?.total_bottled_500ml ?? 0);
+    const totalBottled1L = Number(row?.total_bottled_1l ?? 0);
+    const totalRetailSold =
+      totalNewContainers + totalBottled500ml + totalBottled1L;
 
     return {
       numberOfOrders: Number(row?.total_orders ?? 0),
       totalPaidRevenue: Number(row?.total_paid ?? 0),
       cashRevenue: Number(row?.cash_paid ?? 0),
       onlineRevenue: onlineAmount,
-      gcashRevenue: onlineAmount,
       unpaidReceivables: Number(row?.unpaid ?? 0),
       numberOfPendingOrders: Number(row?.pending_orders ?? 0),
       numberOfCustomers: Number(customerRes.rows[0]?.count ?? 0),
@@ -92,63 +132,59 @@ export async function fetchPosDashboardData(): Promise<PosMetrics> {
       totalNewContainers,
       totalNewRoundContainers: totalNewRound,
       totalNewSlimContainers: totalNewSlim,
-
-      totalNewBottles: totalNewContainers,
-      totalNewRoundBottles: totalNewRound,
-      totalNewSlimBottles: totalNewSlim,
+      totalBottled500ml,
+      totalBottled1L,
+      totalRetailSold
     };
   } catch (error) {
     console.error("Database Error [fetchPosDashboardData]:", error);
     throw new Error("Failed to fetch POS dashboard data.");
   }
 }
-// Backwards-compatible wrapper
-export async function fetchDashboardCardData() {
-  const data = await fetchPosDashboardData();
-  return {
-    numberOfOrders: data.numberOfOrders,
-    totalPaidRevenue: data.totalPaidRevenue,
-    numberOfPendingOrders: data.numberOfPendingOrders,
-    numberOfCustomers: data.numberOfCustomers,
-  };
-}
-// 2. Fetch latest orders with relational join
-export async function fetchLatestOrders(): Promise<Order[]> {
+
+// Fetch 7-day sparkline
+export async function fetchWeeklyRevenue(): Promise<DailyRevenueStat[]> {
   try {
-    const query = `
+    const { rows } = await pool.query<{
+      date: string;
+      revenue: string;
+      gallons: string;
+    }>(`
+      WITH past_7_days AS (
+        SELECT (CURRENT_DATE AT TIME ZONE 'Asia/Manila' - (i || ' days')::interval)::date AS day
+        FROM generate_series(6, 0, -1) AS i
+      )
       SELECT 
-        orders.id,
-        orders.customer_id,
-        customers.name AS customer_name,
-        customers.phone AS customer_phone,
-        customers.address AS customer_address,
-        orders.order_type,
-        orders.water_type,
-        orders.round_refill_qty,
-        orders.slim_refill_qty,
-        orders.new_round_qty,
-        orders.new_slim_qty,
-        orders.total_amount,
-        orders.payment_method,
-        orders.payment_status,
-        orders.status,
-        orders.created_at,
-        orders.updated_at
-      FROM orders
-      INNER JOIN customers ON orders.customer_id = customers.id
-      WHERE orders.status != 'cancelled'
-      ORDER BY orders.created_at DESC
-      LIMIT 10;
-    `;
-    const { rows } = await pool.query<Order>(query);
-    return rows;
+        TO_CHAR(d.day, 'YYYY-MM-DD') AS date,
+        COALESCE(SUM(CASE WHEN o.payment_status = 'paid' THEN o.total_amount ELSE 0 END), 0) AS revenue,
+        COALESCE(
+          ROUND(
+            SUM(
+              (o.round_refill_qty + o.slim_refill_qty) * 5 +
+              (COALESCE(o.bottled_500ml_qty, 0) * 0.5 + COALESCE(o.bottled_1l_qty, 0) * 1.0) / 3.78541
+            )::numeric, 1
+          ), 0
+        ) AS gallons
+      FROM past_7_days d
+      LEFT JOIN orders o 
+        ON (o.created_at AT TIME ZONE 'Asia/Manila')::date = d.day 
+        AND o.status != 'cancelled'
+      GROUP BY d.day
+      ORDER BY d.day ASC;
+    `);
+
+    return rows.map((r) => ({
+      date: r.date,
+      revenue: Number(r.revenue),
+      gallons: Number(r.gallons)
+    }));
   } catch (error) {
-    console.error("Database Error [fetchLatestOrders]:", error);
-    throw new Error("Failed to fetch latest orders.");
+    console.error("Database Error [fetchWeeklyRevenue]:", error);
+    return [];
   }
 }
 
-// 3. fetch all customers for selection
+// fetch all customers for selection
 export async function fetchCustomers(): Promise<Customer[]> {
   try {
     const { rows } = await pool.query<Customer>(`
@@ -163,7 +199,7 @@ export async function fetchCustomers(): Promise<Customer[]> {
   }
 }
 
-// 4. Fetch all customers with lifetime order stats
+// Fetch all customers with lifetime order stats
 export async function fetchCustomersWithStats(): Promise<CustomerWithStats[]> {
   try {
     const { rows } = await pool.query<CustomerWithStats>(`
@@ -188,22 +224,129 @@ export async function fetchCustomersWithStats(): Promise<CustomerWithStats[]> {
   }
 }
 
-export async function fetchLedgerOrders(): Promise<Order[]> {
+// Fetch recent orders specifically for the active POS dispatch queue (lightweight)
+export async function fetchActiveOrders(limit = 150): Promise<Order[]> {
   try {
+    await ensureInventorySchema();
     const query = `
       SELECT 
         orders.id, orders.customer_id, customers.name AS customer_name, customers.phone AS customer_phone, customers.address AS customer_address,
         orders.order_type, orders.water_type, orders.round_refill_qty, orders.slim_refill_qty, orders.new_round_qty, orders.new_slim_qty,
+        orders.bottled_500ml_qty, orders.bottled_1l_qty AS "bottled_1L_qty",
         orders.total_amount, orders.payment_method, orders.payment_status, orders.status, orders.created_at, orders.updated_at
       FROM orders
       INNER JOIN customers ON orders.customer_id = customers.id
       ORDER BY orders.created_at DESC
-      LIMIT 3000;
+      LIMIT $1;
+    `;
+    const { rows } = await pool.query<Order>(query, [limit]);
+    return rows;
+  } catch (error) {
+    console.error("Database Error [fetchActiveOrders]:", error);
+    throw new Error("Failed to fetch active POS orders.");
+  }
+}
+
+export async function fetchLedgerOrders(): Promise<Order[]> {
+  try {
+    await ensureInventorySchema();
+    const query = `
+      SELECT 
+        orders.id, orders.customer_id, customers.name AS customer_name, customers.phone AS customer_phone, customers.address AS customer_address,
+        orders.order_type, orders.water_type, orders.round_refill_qty, orders.slim_refill_qty, orders.new_round_qty, orders.new_slim_qty,
+        orders.bottled_500ml_qty, orders.bottled_1l_qty AS "bottled_1L_qty",
+        orders.total_amount, orders.payment_method, orders.payment_status, orders.status, orders.created_at, orders.updated_at
+      FROM orders
+      INNER JOIN customers ON orders.customer_id = customers.id
+      ORDER BY orders.created_at DESC
+      LIMIT 1000;
     `;
     const { rows } = await pool.query<Order>(query);
     return rows;
   } catch (error) {
     console.error("Database Error [fetchLedgerOrders]:", error);
     throw new Error("Failed to fetch ledger orders.");
+  }
+}
+
+export async function fetchInventory(): Promise<InventoryItem[]> {
+  try {
+    await ensureInventorySchema();
+    const { rows } = await pool.query<InventoryItem>(`
+      SELECT id, name, category, stock, low_stock_threshold, unit, unit_price, updated_at
+      FROM inventory
+      ORDER BY category ASC, name ASC;
+    `);
+    return rows;
+  } catch (error) {
+    console.error("Database Error [fetchInventory]:", error);
+    return [];
+  }
+}
+
+export async function fetchInventoryLogs(
+  itemId?: string,
+  page: number = 1,
+  pageSize: number = 10
+): Promise<{
+  logs: InventoryLog[];
+  totalCount: number;
+  totalPages: number;
+  currentPage: number;
+}> {
+  await ensureInventorySchema();
+  try {
+    const offset = Math.max(0, (page - 1) * pageSize);
+
+    const countQuery = itemId
+      ? "SELECT COUNT(*) AS total FROM inventory_logs WHERE item_id = $1"
+      : "SELECT COUNT(*) AS total FROM inventory_logs";
+    const countParams = itemId ? [itemId] : [];
+
+    const dataQuery = itemId
+      ? `
+        SELECT 
+          l.id, l.item_id, l.change_qty, l.previous_stock, l.new_stock,
+          l.reason, l.reference_id, l.notes, l.created_at,
+          i.name AS item_name, i.unit AS item_unit
+        FROM inventory_logs l
+        JOIN inventory i ON l.item_id = i.id
+        WHERE l.item_id = $1
+        ORDER BY l.created_at DESC
+        LIMIT $2 OFFSET $3
+      `
+      : `
+        SELECT 
+          l.id, l.item_id, l.change_qty, l.previous_stock, l.new_stock,
+          l.reason, l.reference_id, l.notes, l.created_at,
+          i.name AS item_name, i.unit AS item_unit
+        FROM inventory_logs l
+        JOIN inventory i ON l.item_id = i.id
+        ORDER BY l.created_at DESC
+        LIMIT $1 OFFSET $2
+      `;
+
+    const dataParams = itemId ? [itemId, pageSize, offset] : [pageSize, offset];
+    const [countRes, dataRes] = await Promise.all([
+      pool.query<{ total: string }>(countQuery, countParams),
+      pool.query<InventoryLog>(dataQuery, dataParams)
+    ]);
+    const totalCount = parseInt(countRes.rows[0]?.total || "0", 10);
+    const totalPages = Math.max(1, Math.ceil(totalCount / pageSize));
+
+    return {
+      logs: dataRes.rows,
+      totalCount,
+      totalPages,
+      currentPage: page
+    };
+  } catch (error) {
+    console.error("Database Error [fetchInventoryLogs]:", error);
+    return {
+      logs: [],
+      totalCount: 0,
+      totalPages: 1,
+      currentPage: 1
+    };
   }
 }

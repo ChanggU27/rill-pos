@@ -3,6 +3,10 @@ import autoTable from "jspdf-autotable";
 import type { Order } from "./definitions";
 import { PRICING } from "./definitions";
 
+interface AutoTableDoc extends jsPDF {
+  lastAutoTable: { finalY: number };
+}
+
 export function generateLedgerPDF(orders: Order[], reportTitle: string) {
   const doc = new jsPDF();
   const pageWidth = doc.internal.pageSize.width;
@@ -126,7 +130,7 @@ export function generateLedgerPDF(orders: Order[], reportTitle: string) {
   });
 
   // --- 4. FINANCIAL STATEMENT TABLE ---
-  let currentY = (doc as any).lastAutoTable.finalY + 15;
+  let currentY = (doc as AutoTableDoc).lastAutoTable.finalY + 15;
 
   doc.setFontSize(12);
   doc.setFont("helvetica", "bold");
@@ -186,7 +190,7 @@ export function generateLedgerPDF(orders: Order[], reportTitle: string) {
   });
 
   // --- 5. OPERATIONS & INVENTORY MATRIX ---
-  currentY = (doc as any).lastAutoTable.finalY + 15;
+  currentY = (doc as AutoTableDoc).lastAutoTable.finalY + 15;
 
   doc.setFontSize(12);
   doc.setFont("helvetica", "bold");

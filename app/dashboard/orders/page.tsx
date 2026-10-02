@@ -6,7 +6,7 @@ import { Suspense } from "react";
 export default async function OrdersPage() {
   const orders = await fetchLedgerOrders();
   return (
-    <main className="w-full p-4 md:p-6 lg:p-8 space-y-6">
+    <main className="w-full p-4 md:p-6 lg:p-6 space-y-6">
       <Suspense
         fallback={
           <div className="w-full h-96 flex items-center justify-center">

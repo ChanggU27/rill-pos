@@ -46,6 +46,16 @@ export function OrderTableRow({ order }: OrderTableRowProps) {
               +{order.new_slim_qty} New Slim
             </span>
           )}
+          {Boolean(order.bottled_500ml_qty && order.bottled_500ml_qty > 0) && (
+            <span className="bg-neutral-100 text-neutral-600 px-1.5 py-0.5 rounded text-[11px]">
+              {order.bottled_500ml_qty}x 500ml
+            </span>
+          )}
+          {Boolean(order.bottled_1L_qty && order.bottled_1L_qty > 0) && (
+            <span className="bg-neutral-100 text-neutral-600 px-1.5 py-0.5 rounded text-[11px]">
+              {order.bottled_1L_qty}x 1L
+            </span>
+          )}
         </div>
       </td>
       <td className="py-3 px-4 text-right font-mono font-semibold text-neutral-900 tabular-nums">

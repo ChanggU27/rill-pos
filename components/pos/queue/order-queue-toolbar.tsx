@@ -4,7 +4,7 @@ import type { DateRange } from "react-day-picker";
 import {
   CalendarIcon,
   MagnifyingGlassIcon,
-  XMarkIcon,
+  XMarkIcon
 } from "@heroicons/react/24/outline";
 import { OrderRevenueCalendar } from "../shared/order-revenue-calendar";
 import {
@@ -12,7 +12,7 @@ import {
   DialogContent,
   DialogDescription,
   DialogHeader,
-  DialogTitle,
+  DialogTitle
 } from "@/components/ui/dialog";
 
 export type QueueTab = "all" | "pending" | "completed";
@@ -40,7 +40,7 @@ export function OrderQueueToolbar({
   dateRange,
   onDateRangeChange,
   searchQuery,
-  onSearchChange,
+  onSearchChange
 }: OrderQueueToolbarProps) {
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
 
@@ -63,7 +63,7 @@ export function OrderQueueToolbar({
 
     const fromStr = dateRange.from.toLocaleDateString("en-US", {
       month: "short",
-      day: "numeric",
+      day: "numeric"
     });
 
     if (
@@ -75,7 +75,7 @@ export function OrderQueueToolbar({
 
     const toStr = dateRange.to.toLocaleDateString("en-US", {
       month: "short",
-      day: "numeric",
+      day: "numeric"
     });
 
     return `${fromStr} – ${toStr}`;
@@ -87,10 +87,6 @@ export function OrderQueueToolbar({
         {/* Left: Title & Filter Tabs */}
         <div className="flex flex-wrap items-center gap-3">
           <div className="inline-flex items-center gap-2 font-medium text-sm text-neutral-900">
-            <span className="relative flex h-2 w-2">
-              <span className="absolute inline-flex h-full w-full animate-ping rounded-full bg-emerald-400 opacity-75" />
-              <span className="relative inline-flex h-2 w-2 rounded-full bg-emerald-500" />
-            </span>
             <span>Order Queue</span>
           </div>
 
