@@ -5,7 +5,7 @@ import type { Order } from "@/lib/definitions";
 import type {
   PaymentStatusFilter,
   PaymentMethodFilter
-} from "@/components/orders/orders-ledger-view";
+} from "./orders-ledger-view";
 import {
   MagnifyingGlassIcon,
   ChevronDownIcon

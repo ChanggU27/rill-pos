@@ -6,7 +6,7 @@ import {
   MagnifyingGlassIcon,
   XMarkIcon
 } from "@heroicons/react/24/outline";
-import { OrderRevenueCalendar } from "../shared/order-revenue-calendar";
+import { OrderRevenueCalendar } from "@/components/shared/order-revenue-calendar";
 import {
   Dialog,
   DialogContent,

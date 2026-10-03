@@ -9,7 +9,9 @@ async function clearData() {
 
     // 1. Wipe orders and customers (CASCADE cleanly handles foreign key relations)
     // Note: The 'users' table is NOT touched, so your admin login remains active!
-    await client.query("TRUNCATE TABLE orders, customers CASCADE;");
+    await client.query(
+      "TRUNCATE TABLE orders, customers, inventory_logs CASCADE;"
+    );
 
     // 2. Reset inventory stock to starting numbers for fresh testing
     await client.query(`

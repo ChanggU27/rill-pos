@@ -5,9 +5,9 @@ import {
   fetchWeeklyRevenue,
   fetchInventory
 } from "@/lib/data";
-import PosTicker from "@/components/pos/metrics-ribbon";
-import OrderQueue from "@/components/pos/active-order-queue";
-import QuickRefillPad from "@/components/pos/refill-pad";
+import PosTicker from "./_components/metrics-ribbon";
+import OrderQueue from "./_components/active-order-queue";
+import QuickRefillPad from "./_components/refill-pad";
 
 export default async function DashboardPage() {
   const [metrics, orders, customers, weeklyRevenue, inventory] =

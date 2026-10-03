@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import { fetchCustomersWithStats } from "@/lib/data";
-import CustomersTable from "@/components/customers/customers-table";
+import CustomersTable from "./_components/customers-table";
 
 export const metadata: Metadata = {
   title: "Customers | AquaPOS"

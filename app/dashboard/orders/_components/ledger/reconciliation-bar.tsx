@@ -3,7 +3,7 @@ import { TrendBadge } from "./trend-badge";
 import type {
   LedgerMetrics,
   DateFilter
-} from "@/components/orders/orders-ledger-view";
+} from "../orders-ledger-view";
 
 interface ReconciliationBarProps {
   metrics: LedgerMetrics;

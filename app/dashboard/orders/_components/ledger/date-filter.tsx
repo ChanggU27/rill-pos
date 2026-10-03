@@ -1,10 +1,10 @@
 import { useState } from "react";
 import type { Order } from "@/lib/definitions";
-import type { DateFilter } from "@/components/orders/orders-ledger-view";
+import type { DateFilter } from "../orders-ledger-view";
 import type { DateRange } from "react-day-picker";
 import CalendarIcon from "@heroicons/react/24/outline/CalendarIcon";
 import XMarkIcon from "@heroicons/react/24/outline/XMarkIcon";
-import { OrderRevenueCalendar } from "@/components/pos/shared/order-revenue-calendar";
+import { OrderRevenueCalendar } from "@/components/shared/order-revenue-calendar";
 import {
   Dialog,
   DialogContent,

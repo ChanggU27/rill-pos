@@ -2,9 +2,9 @@
 
 import { useState, useMemo, useEffect } from "react";
 import type { CustomerWithStats } from "@/lib/definitions";
-import AddCustomerModal from "@/components/customers/modals/add-customer-modal";
-import EditCustomerModal from "@/components/customers/modals/edit-customer-modal";
-import DeleteCustomerModal from "@/components/customers/modals/delete-customer-modal";
+import AddCustomerModal from "./modals/add-customer-modal";
+import EditCustomerModal from "./modals/edit-customer-modal";
+import DeleteCustomerModal from "./modals/delete-customer-modal";
 import { CustomerTableRow } from "./table/customer-table-row";
 import { CustomerCard } from "./table/customer-card";
 import { CustomerPagination } from "./table/customer-pagination";

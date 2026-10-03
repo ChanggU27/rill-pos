@@ -100,24 +100,24 @@ export function InventoryMetricsRibbon({
             {/* Functional Distribution */}
             <div className="w-full bg-neutral-100 h-1.5 rounded-full overflow-hidden flex gap-0.5">
               <div
-                className="h-full bg-[#737373] rounded-l-full transition-all duration-300"
-                style={{ width: `${roundPercent}%` }}
-                title={`Round: ${roundStock} (${roundPercent}%)`}
-              />
-              <div
-                className="h-full bg-[#2B53CE] rounded-r-full transition-all duration-300"
+                className="h-full bg-[#5B85AA] rounded-r-full transition-all duration-300"
                 style={{ width: `${slimPercent}%` }}
                 title={`Slim: ${slimStock} (${slimPercent}%)`}
+              />
+              <div
+                className="h-full bg-[#414770] rounded-l-full transition-all duration-300"
+                style={{ width: `${roundPercent}%` }}
+                title={`Round: ${roundStock} (${roundPercent}%)`}
               />
             </div>
             <div className="flex items-center justify-between text-[11px] text-neutral-500 mt-1.5 font-medium tabular-nums">
               <span className="flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#737373]" />
-                {roundStock} Round ({roundPercent}%)
+                <span className="w-1.5 h-1.5 rounded-full bg-[#414770]" />
+                {roundStock} Slim ({slimPercent}%)
               </span>
               <span className="flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-[#2B53CE]" />
-                {slimStock} Slim ({slimPercent}%)
+                <span className="w-1.5 h-1.5 rounded-full bg-[#5B85AA]" />
+                {slimStock} Round ({roundPercent}%)
               </span>
             </div>
           </div>
@@ -141,23 +141,23 @@ export function InventoryMetricsRibbon({
             {/* Functional Distribution Bar in Blue & Sky Blue */}
             <div className="w-full bg-neutral-100 h-1.5 rounded-full overflow-hidden flex gap-0.5">
               <div
-                className="h-full bg-violet-700 rounded-l-full transition-all duration-300"
+                className="h-full bg-[#F5E2C8] rounded-l-full transition-all duration-300"
                 style={{ width: `${btl500Percent}%` }}
                 title={`500ml: ${btl500Stock} (${btl500Percent}%)`}
               />
               <div
-                className="h-full bg-sky-600 rounded-r-full transition-all duration-300"
+                className="h-full bg-[#D88373] rounded-r-full transition-all duration-300"
                 style={{ width: `${btl1LPercent}%` }}
                 title={`1L: ${btl1LStock} (${btl1LPercent}%)`}
               />
             </div>
             <div className="flex items-center justify-between text-[11px] text-neutral-500 mt-1.5 font-medium tabular-nums">
               <span className="flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-violet-700 " />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#F5E2C8] " />
                 {btl500Stock} (500ml)
               </span>
               <span className="flex items-center gap-1">
-                <span className="w-1.5 h-1.5 rounded-full bg-cyan-200 " />
+                <span className="w-1.5 h-1.5 rounded-full bg-[#D88373] " />
                 {btl1LStock} (1L)
               </span>
             </div>

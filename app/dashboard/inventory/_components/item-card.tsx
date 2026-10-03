@@ -14,13 +14,13 @@ interface InventoryItemCardProps {
 function getItemColor(id: string): string {
   switch (id) {
     case "round_5gal":
-      return "#737373"; // Round neutral grey
+      return "#414770"; // Twilight Indigo
     case "slim_5gal":
-      return "#2B53CE"; // Slim brand blue
+      return "#5B85AA"; // Dusty Denim
     case "bottled_500ml":
-      return "#0891b2"; // Cyan-600
+      return "#F5E2C8"; // Champaign Mist
     case "bottled_1l":
-      return "#a5f3fc"; // Sky-600
+      return "#D88373"; // Sweet Salmon
     default:
       return "#059669";
   }

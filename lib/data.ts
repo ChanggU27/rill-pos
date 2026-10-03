@@ -273,9 +273,16 @@ export async function fetchInventory(): Promise<InventoryItem[]> {
   try {
     await ensureInventorySchema();
     const { rows } = await pool.query<InventoryItem>(`
-      SELECT id, name, category, stock, low_stock_threshold, unit, unit_price, updated_at
-      FROM inventory
-      ORDER BY category ASC, name ASC;
+    SELECT id, name, category, stock, low_stock_threshold, unit, unit_price, updated_at
+    FROM inventory
+    ORDER BY 
+      CASE id
+        WHEN 'slim_5gal' THEN 1
+        WHEN 'round_5gal' THEN 2
+        WHEN 'bottled_500ml' THEN 3
+        WHEN 'bottled_1l' THEN 4
+        ELSE 5
+      END;
     `);
     return rows;
   } catch (error) {

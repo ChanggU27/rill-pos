@@ -3,8 +3,8 @@
 import { useState, useMemo, useEffect } from "react";
 import type { Order } from "@/lib/definitions";
 import dynamic from "next/dynamic";
-import RevenueComparisonChart from "@/components/orders/revenue-chart";
-import OrdersTable from "@/components/orders/orders-data-table";
+import RevenueComparisonChart from "./revenue-chart";
+import OrdersTable from "./orders-data-table";
 import type { DateRange } from "react-day-picker";
 import { DateFilterTabs } from "./ledger/date-filter";
 import { ReconciliationBar } from "./ledger/reconciliation-bar";
@@ -383,7 +383,7 @@ export default function OrdersLedger({ initialOrders }: OrdersLedgerProps) {
                   options={{
                     chart: { fontFamily: "inherit" },
                     labels: ["Slim Containers", "Round Containers"],
-                    colors: ["#2B53CE", "#737373"],
+                    colors: ["#5B85AA", "#414770"],
                     dataLabels: { enabled: false },
                     legend: {
                       position: "bottom",

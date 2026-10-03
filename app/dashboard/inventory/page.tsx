@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import { fetchInventory, fetchPosDashboardData } from "@/lib/data";
-import { InventoryMetricsRibbon } from "@/components/inventory/inventory-metrics-ribbon";
-import { InventoryView } from "@/components/inventory/inventory-view";
+import { InventoryMetricsRibbon } from "./_components/inventory-metrics-ribbon";
+import { InventoryView } from "./_components/inventory-view";
 
 export const metadata: Metadata = {
   title: "Inventory | Rill POS",

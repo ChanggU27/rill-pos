@@ -2,7 +2,7 @@
 import { useMemo } from "react";
 import dynamic from "next/dynamic";
 import type { Order } from "@/lib/definitions";
-import type { DateFilter } from "@/components/orders/orders-ledger-view";
+import type { DateFilter } from "./orders-ledger-view";
 import { formatCurrency } from "@/lib/utils";
 
 // Safe client-only dynamic import (prevents SSR crash)

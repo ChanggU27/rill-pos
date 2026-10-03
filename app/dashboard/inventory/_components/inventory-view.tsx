@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import type { InventoryItem } from "@/lib/definitions";
-import { InventoryItemCard } from "@/components/inventory/item-card";
-import { AdjustStockModal } from "@/components/inventory/adjust-stock-modal";
-import { InventoryLogModal } from "@/components/inventory/inventory-log-modal";
+import { InventoryItemCard } from "./item-card";
+import { AdjustStockModal } from "./adjust-stock-modal";
+import { InventoryLogModal } from "./inventory-log-modal";
 import { ScrollText } from "lucide-react";
 
 interface InventoryViewProps {

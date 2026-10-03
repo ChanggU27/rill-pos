@@ -49,7 +49,7 @@ export default function SideNav() {
       {/* 1. Desktop Sidebar */}
       <nav
         aria-label="Sidebar Navigation"
-        className="hidden md:flex h-full flex-col justify-between bg-neutral-100 border-r border-neutral-200 w-64 flex-none"
+        className="hidden md:flex h-full flex-col justify-between bg-[#F9F8F8] border-r border-neutral-200 w-64 flex-none"
       >
         <div>
           {/* Brand Wordmark Header */}
@@ -132,8 +132,8 @@ export default function SideNav() {
                 {link.name === "POS Terminal"
                   ? "POS"
                   : link.name === "Orders Ledger"
-                  ? "Orders"
-                  : link.name}
+                    ? "Orders"
+                    : link.name}
               </span>
             </Link>
           );
