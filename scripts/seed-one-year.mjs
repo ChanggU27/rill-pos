@@ -1,4 +1,13 @@
+import fs from "node:fs";
 import { Pool } from "@neondatabase/serverless";
+
+if (typeof process.loadEnvFile === "function") {
+  if (fs.existsSync(".env.local")) {
+    process.loadEnvFile(".env.local");
+  } else if (fs.existsSync(".env")) {
+    process.loadEnvFile(".env");
+  }
+}
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 
@@ -341,39 +350,26 @@ async function seedOneYear() {
       CREATE INDEX IF NOT EXISTS idx_inventory_logs_item ON inventory_logs(item_id, created_at DESC);
     `);
 
-    // 2. Check or Insert Customers
-    let { rows: customers } = await client.query(
-      "SELECT id, name FROM customers"
+    console.log("Clearing previous orders, customers, and inventory logs...");
+    await client.query(
+      "TRUNCATE TABLE orders, customers, inventory_logs CASCADE;"
     );
 
-    if (customers.length < 50) {
-      console.log("Seeding 55 realistic Filipino customers...");
-      for (const cust of SAMPLE_CUSTOMERS) {
-        const res = await client.query(
-          "INSERT INTO customers (name, phone, address) VALUES ($1, $2, $3) RETURNING id, name",
-          [cust.name, cust.phone, cust.address]
-        );
-        customers.push(res.rows[0]);
-      }
+    console.log("Seeding 55 realistic Filipino customers...");
+    const customers = [];
+    for (const cust of SAMPLE_CUSTOMERS) {
+      const res = await client.query(
+        "INSERT INTO customers (name, phone, address) VALUES ($1, $2, $3) RETURNING id, name",
+        [cust.name, cust.phone, cust.address]
+      );
+      customers.push(res.rows[0]);
     }
 
     console.log(
-      `✅ Customer directory active (${customers.length} total customers).`
+      `Customer directory active (${customers.length} total customers).`
     );
 
-    // 3. Clear existing orders for an authentic, unpolluted 1-year timeline
-    const { rows: orderCountRows } = await client.query(
-      "SELECT COUNT(*) AS count FROM orders"
-    );
-    const existingOrdersCount = parseInt(orderCountRows[0].count, 10);
-    if (existingOrdersCount > 0) {
-      console.log(
-        `Clearing ${existingOrdersCount.toLocaleString()} previous orders for clean 1-year dataset...`
-      );
-      await client.query("TRUNCATE TABLE orders CASCADE;");
-    }
-
-    console.log("Generating 365 days of orders with authentic seasonality...");
+    console.log("Generating 1,095 days (3 years) of orders with authentic seasonality...");
 
     const now = new Date();
     const orderRows = [];
@@ -384,26 +380,24 @@ async function seedOneYear() {
     let total1LBottles = 0;
     let totalContainers = 0;
 
-    // 4. Loop 365 Days Backwards
-    for (let dayOffset = 364; dayOffset >= 0; dayOffset--) {
+    const TOTAL_DAYS = 365 * 3;
+
+    for (let dayOffset = TOTAL_DAYS - 1; dayOffset >= 0; dayOffset--) {
       const orderDate = new Date(now);
       orderDate.setDate(now.getDate() - dayOffset);
-      const month = orderDate.getMonth(); // 0 = Jan, 11 = Dec
-      const dayOfWeek = orderDate.getDay(); // 0 = Sun, 6 = Sat
+      const month = orderDate.getMonth();
+      const dayOfWeek = orderDate.getDay();
 
-      // Seasonality Multiplier:
-      // March-May (Summer) = High (+35%)
-      // June-August (Typhoon) = Normal/Lower
-      // December (Holidays) = High (+25%)
       let seasonality = 1.0;
-      if (month >= 2 && month <= 4) seasonality = 1.35; // Hot PH summer
-      if (month === 11) seasonality = 1.25; // Christmas / Holiday parties
-      if (month >= 6 && month <= 7) seasonality = 0.9; // Heavy rains
+      if (month >= 2 && month <= 4) seasonality = 1.35;
+      if (month === 11) seasonality = 1.25;
+      if (month >= 6 && month <= 7) seasonality = 0.9;
 
+      const yearGrowth = 0.75 + 0.35 * ((TOTAL_DAYS - dayOffset) / TOTAL_DAYS);
       const baseOrders = dayOfWeek === 1 || dayOfWeek === 6 ? 7 : 5;
       const countForToday = Math.max(
         3,
-        Math.round((baseOrders + (Math.random() * 4 - 2)) * seasonality)
+        Math.round((baseOrders + (Math.random() * 4 - 2)) * seasonality * yearGrowth)
       );
 
       for (let j = 0; j < countForToday; j++) {
@@ -580,12 +574,12 @@ async function seedOneYear() {
       await client.query(sql, values);
     }
 
-    console.log(`\n🎉 SUCCESS! Seeded a complete 1-Year Dataset:`);
+    console.log(`\n🎉 SUCCESS! Seeded a complete 3-Year Dataset:`);
     console.log(
       `• ${customers.length} Customers (Households, Eateries, Offices, Schools)`
     );
     console.log(
-      `• ${orderRows.length.toLocaleString()} Orders spanning 365 days`
+      `• ${orderRows.length.toLocaleString()} Orders spanning 1,095 days (3 years)`
     );
     console.log(
       `• ₱${totalRevenue.toLocaleString(undefined, { minimumFractionDigits: 2, maximumFractionDigits: 2 })} Total Paid Revenue`

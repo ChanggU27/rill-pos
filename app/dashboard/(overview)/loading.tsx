@@ -7,7 +7,9 @@ export default function DashboardLoading() {
           {[...Array(6)].map((_, i) => (
             <div
               key={i}
-              className="px-3.5 py-2.5 flex flex-col justify-between min-h-[68px]"
+              className={`px-3.5 py-2.5 flex flex-col justify-between min-h-[68px] ${
+                i < 2 ? "col-span-2 md:col-span-1" : "col-span-1"
+              } ${i === 2 || i === 4 ? "border-r border-neutral-100 md:border-r-0" : ""}`}
             >
               <div className="flex items-center gap-1.5">
                 <div className="w-3.5 h-3.5 rounded-full bg-neutral-200 shrink-0" />

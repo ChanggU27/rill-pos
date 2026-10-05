@@ -1,27 +1,24 @@
 import { formatCurrency } from "@/lib/utils";
 import { TrendBadge } from "./trend-badge";
-import type {
-  LedgerMetrics,
-  DateFilter
-} from "../orders-ledger-view";
+import type { LedgerMetrics, DateFilter } from "../orders-ledger-view";
 
-interface ReconciliationBarProps {
+interface MetricsBarProps {
   metrics: LedgerMetrics;
   previousMetrics: LedgerMetrics;
   dateFilter: DateFilter;
 }
 
-export function ReconciliationBar({
+export function MetricsBar({
   metrics,
   previousMetrics,
   dateFilter
-}: ReconciliationBarProps) {
+}: MetricsBarProps) {
   return (
-    <div className="w-full overflow-x-auto pb-1 lg:pb-0">
-      <div className="bg-neutral-200 rounded-lg border border-neutral-200 shadow-xs grid grid-cols-6 min-w-[780px] lg:min-w-0 gap-px overflow-hidden">
+    <div className="w-full">
+      <div className="bg-neutral-200 rounded-lg border border-neutral-200 shadow-xs grid grid-cols-2 sm:grid-cols-3 lg:grid-cols-6 gap-px overflow-hidden">
         {/* 1. Revenue */}
-        <div className="col-span-2 bg-white grid grid-cols-2 divide-x divide-neutral-100 min-w-0">
-          <div className="px-2.5 py-3 lg:px-3 lg:py-3.5 flex flex-col justify-between min-w-0">
+        <div className="col-span-2 bg-neutral-200 grid grid-cols-2 gap-px min-w-0">
+          <div className="bg-white px-2.5 py-3 lg:px-3 lg:py-3.5 flex flex-col justify-between min-w-0">
             <div className="flex items-center justify-between gap-1">
               <span className="text-[11px] font-semibold text-neutral-600 whitespace-nowrap">
                 Gross Revenue
@@ -45,9 +42,9 @@ export function ReconciliationBar({
           </div>
 
           {/* Cash & Online Sub-breakdown */}
-          <div className="flex flex-col divide-y divide-neutral-100 min-w-0">
+          <div className="flex flex-col gap-px min-w-0">
             {/* Cash Sub-card */}
-            <div className="px-2.5 py-1.5 lg:px-3 lg:py-2 flex-1 flex flex-col justify-center min-w-0">
+            <div className="bg-white px-2.5 py-1.5 lg:px-3 lg:py-2 flex-1 flex flex-col justify-center min-w-0">
               <div className="flex items-center justify-between gap-1">
                 <span className="text-[10px] font-semibold text-neutral-600 whitespace-nowrap flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
@@ -74,7 +71,7 @@ export function ReconciliationBar({
             </div>
 
             {/* Online Sub-card */}
-            <div className="px-2.5 py-1.5 lg:px-3 lg:py-2 flex-1 flex flex-col justify-center min-w-0">
+            <div className="bg-white px-2.5 py-1.5 lg:px-3 lg:py-2 flex-1 flex flex-col justify-center min-w-0">
               <div className="flex items-center justify-between gap-1">
                 <span className="text-[10px] font-semibold text-neutral-600 whitespace-nowrap flex items-center gap-1.5">
                   <span className="w-1.5 h-1.5 rounded-full bg-blue-500 shrink-0" />

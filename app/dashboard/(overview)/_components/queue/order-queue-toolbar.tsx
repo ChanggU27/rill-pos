@@ -83,10 +83,9 @@ export function OrderQueueToolbar({
 
   return (
     <>
-      <div className="flex flex-col gap-2.5 border-b border-neutral-200 bg-white px-4 py-3 sm:flex-row sm:items-center sm:justify-between">
-        {/* Left: Title & Filter Tabs */}
+      <div className="flex flex-col gap-2.5 border-b border-neutral-200 bg-neutral-50/70 px-4 py-2.5 sm:h-12 sm:flex-row sm:items-center sm:justify-between shrink-0">
         <div className="flex flex-wrap items-center gap-3">
-          <div className="inline-flex items-center gap-2 font-medium text-sm text-neutral-900">
+          <div className="inline-flex items-center gap-2 font-semibold text-sm text-neutral-900">
             <span>Order Queue</span>
           </div>
 

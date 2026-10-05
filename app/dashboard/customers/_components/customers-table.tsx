@@ -12,8 +12,6 @@ import { Button } from "@/components/ui/button";
 import {
   MagnifyingGlassIcon,
   UserPlusIcon,
-  CheckCircleIcon,
-  XMarkIcon,
   ArrowsUpDownIcon
 } from "@heroicons/react/24/outline";
 import {
@@ -27,6 +25,7 @@ import {
   DropdownMenuSubTrigger,
   DropdownMenuSubContent
 } from "@/components/ui/dropdown-menu";
+import { FloatingToast } from "@/components/shared/floating-toast";
 
 interface CustomersTableProps {
   initialCustomers: CustomerWithStats[];
@@ -127,32 +126,14 @@ export default function CustomersTable({
   return (
     <div className="space-y-4">
       {/* Floating Toast Notification */}
-      {successBanner && (
-        <div className="fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center justify-between gap-3 rounded-xl bg-emerald-50 border border-emerald-300 px-5 py-3 text-emerald-950 shadow-xl shadow-emerald-950/10 transition-all animate-in fade-in slide-in-from-top-4 duration-300 max-w-md w-[90vw] sm:w-auto min-w-[300px]">
-          <div className="flex items-center gap-3">
-            <div className="flex h-8 w-8 items-center justify-center rounded-full bg-emerald-100 border border-emerald-200 text-emerald-700 shrink-0">
-              <CheckCircleIcon className="h-5 w-5" />
-            </div>
-            <div>
-              <p className="text-xs font-bold text-emerald-950">
-                Action Completed Successfully
-              </p>
-              <p className="text-xs text-emerald-800 mt-0.5">{successBanner}</p>
-            </div>
-          </div>
-          <button
-            type="button"
-            onClick={() => setSuccessBanner(null)}
-            className="text-emerald-700 hover:text-emerald-950 hover:bg-emerald-100/60 p-1.5 rounded-lg transition-colors cursor-pointer ml-2"
-            aria-label="Dismiss notification"
-          >
-            <XMarkIcon className="h-4 w-4" />
-          </button>
-        </div>
-      )}
+      <FloatingToast
+        type="success"
+        message={successBanner}
+        onDismiss={() => setSuccessBanner(null)}
+      />
 
       {/* Header & Action Bar */}
-      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b pb-2">
+      <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b pb-3">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-neutral-900 uppercase">
             Customer Directory

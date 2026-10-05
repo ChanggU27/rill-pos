@@ -19,6 +19,7 @@ import {
 import { OrderTableRow } from "./table/order-row";
 import { OrderCard } from "./table/mobile-order-card";
 import { OrderPagination } from "./table/order-pagination";
+import OrderDetailsModal from "@/app/dashboard/(overview)/_components/modals/order-details-modal";
 
 interface OrdersTableProps {
   orders: Order[];
@@ -32,6 +33,8 @@ export default function OrdersTable({ orders }: OrdersTableProps) {
     useState<PaymentMethodFilter>("all");
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSizeState] = useState(10);
+
+  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
 
   const handleSearch = (term: string) => {
     setSearchTerm(term);
@@ -82,7 +85,7 @@ export default function OrdersTable({ orders }: OrdersTableProps) {
   }, [filteredOrders, startIndex, pageSize]);
 
   return (
-    <div className="bg-white rounded-lg border border-neutral-200 shadow-xs overflow-hidden">
+    <div className="bg-white rounded-lg border border-neutral-200 shadow-xs overflow-hidden h-full flex flex-col justify-between">
       {/* 1. Toolbar: Search & Filter Controls */}
       <div className="flex flex-col md:flex-row items-stretch md:items-center justify-between gap-3 p-3 border-b border-neutral-200 bg-neutral-50/50">
         <div className="relative flex-1 max-w-md">
@@ -232,9 +235,9 @@ export default function OrdersTable({ orders }: OrdersTableProps) {
       </div>
 
       {/* 2. Desktop Audit Table */}
-      <div className="hidden md:block overflow-x-auto relative">
+      <div className="hidden md:block overflow-auto relative flex-1 min-h-0">
         <table className="w-full text-left text-xs">
-          <thead className="bg-neutral-50 font-semibold uppercase tracking-wider border-b border-neutral-200">
+          <thead className="sticky top-0 z-10 bg-neutral-50 font-semibold uppercase tracking-wider border-b border-neutral-200 text-neutral-600 text-[11px] shadow-2xs">
             <tr>
               <th className="py-3 px-4">Date & Time</th>
               <th className="py-3 px-4">Customer</th>
@@ -247,7 +250,11 @@ export default function OrdersTable({ orders }: OrdersTableProps) {
           <tbody className="divide-y divide-neutral-100">
             {paginatedOrders.length > 0 ? (
               paginatedOrders.map((order) => (
-                <OrderTableRow key={order.id} order={order} />
+                <OrderTableRow
+                  key={order.id}
+                  order={order}
+                  onSelect={setSelectedOrder}
+                />
               ))
             ) : (
               <tr>
@@ -264,10 +271,14 @@ export default function OrdersTable({ orders }: OrdersTableProps) {
       </div>
 
       {/* 3. Mobile Card Stack */}
-      <div className="md:hidden divide-y divide-neutral-100">
+      <div className="md:hidden divide-y divide-neutral-100 overflow-y-auto max-h-[420px]">
         {paginatedOrders.length > 0 ? (
           paginatedOrders.map((order) => (
-            <OrderCard key={order.id} order={order} />
+            <OrderCard
+              key={order.id}
+              order={order}
+              onSelect={setSelectedOrder}
+            />
           ))
         ) : (
           <div className="text-center py-8 text-neutral-400 text-xs">
@@ -289,6 +300,13 @@ export default function OrdersTable({ orders }: OrdersTableProps) {
           setPageSize(newSize);
           setCurrentPage(1);
         }}
+      />
+
+      {/* 5. Order Details Modal */}
+      <OrderDetailsModal
+        order={selectedOrder}
+        isOpen={Boolean(selectedOrder)}
+        onClose={() => setSelectedOrder(null)}
       />
     </div>
   );

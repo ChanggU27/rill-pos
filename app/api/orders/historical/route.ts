@@ -5,8 +5,12 @@ import { getSession } from "@/lib/session";
 import z from "zod";
 
 const HistoricalOrdersQuerySchema = z.object({
-  start: z.string().datetime({ message: "Invalid start date format. ISO string expected." }),
-  end: z.string().datetime({ message: "Invalid end date format. ISO string expected." })
+  start: z
+    .string()
+    .datetime({ message: "Invalid start date format. ISO string expected." }),
+  end: z
+    .string()
+    .datetime({ message: "Invalid end date format. ISO string expected." })
 });
 
 export async function GET(request: Request) {
@@ -34,6 +38,7 @@ export async function GET(request: Request) {
     SELECT 
       orders.id, orders.customer_id, customers.name AS customer_name, customers.phone AS customer_phone, customers.address AS customer_address,
       orders.order_type, orders.water_type, orders.round_refill_qty, orders.slim_refill_qty, orders.new_round_qty, orders.new_slim_qty,
+      orders.bottled_500ml_qty, orders.bottled_1l_qty AS "bottled_1L_qty",
       orders.total_amount, orders.payment_method, orders.payment_status, orders.status, orders.created_at, orders.updated_at
     FROM orders
     INNER JOIN customers ON orders.customer_id = customers.id

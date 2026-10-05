@@ -10,7 +10,7 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogDescription,
+  DialogDescription
 } from "@/components/ui/dialog";
 
 interface DateFilterTabsProps {
@@ -26,15 +26,15 @@ export function DateFilterTabs({
   dateFilter,
   customRange,
   onDateFilterChange,
-  onCustomRangeChange,
+  onCustomRangeChange
 }: DateFilterTabsProps) {
   const [isCalendarOpen, setIsCalendarOpen] = useState(false);
 
   return (
     <>
-      <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+      <div className="contents">
         {/* Preset Tabs */}
-        <div className="inline-flex items-center p-1 bg-neutral-100 rounded-lg border border-neutral-200">
+        <div className="inline-flex items-center p-1 bg-neutral-100 rounded-lg border border-neutral-200 max-w-full overflow-x-auto">
           {(
             [
               { key: "today", label: "Today" },
@@ -42,7 +42,7 @@ export function DateFilterTabs({
               { key: "7days", label: "7D" },
               { key: "30days", label: "30D" },
               { key: "thisYear", label: "365D" },
-              { key: "all", label: "All Time" },
+              { key: "all", label: "All Time" }
             ] as const
           ).map((tab) => {
             const isActive = dateFilter === tab.key;
@@ -89,14 +89,14 @@ export function DateFilterTabs({
                     customRange.to.toDateString()
                   ? `${customRange.from.toLocaleDateString("en-US", {
                       month: "short",
-                      day: "numeric",
+                      day: "numeric"
                     })} – ${customRange.to.toLocaleDateString("en-US", {
                       month: "short",
-                      day: "numeric",
+                      day: "numeric"
                     })}`
                   : customRange.from.toLocaleDateString("en-US", {
                       month: "short",
-                      day: "numeric",
+                      day: "numeric"
                     })
                 : "Custom Range"}
             </span>
@@ -147,7 +147,7 @@ export function DateFilterTabs({
                   ? `${customRange.from.toLocaleDateString("en-US", { month: "short", day: "numeric" })} – ${customRange.to.toLocaleDateString("en-US", { month: "short", day: "numeric" })}`
                   : customRange.from.toLocaleDateString("en-US", {
                       month: "short",
-                      day: "numeric",
+                      day: "numeric"
                     })
                 : "No range selected"}
             </span>

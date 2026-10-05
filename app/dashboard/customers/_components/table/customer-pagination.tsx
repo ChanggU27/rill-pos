@@ -3,14 +3,14 @@
 import {
   ChevronLeftIcon,
   ChevronRightIcon,
-  ChevronDownIcon,
+  ChevronDownIcon
 } from "@heroicons/react/24/outline";
 import { getPageNumbers } from "@/lib/utils";
 import {
   DropdownMenu,
   DropdownMenuTrigger,
   DropdownMenuContent,
-  DropdownMenuItem,
+  DropdownMenuItem
 } from "@/components/ui/dropdown-menu";
 
 interface CustomerPaginationProps {
@@ -32,13 +32,16 @@ export function CustomerPagination({
   endIndex,
   totalRecords,
   onPageChange,
-  onPageSizeChange,
+  onPageSizeChange
 }: CustomerPaginationProps) {
   return (
     <div className="flex flex-col sm:flex-row items-center justify-between gap-3 p-3 sm:px-4 border-t border-neutral-200 bg-neutral-50/50">
       <div className="flex items-center justify-between w-full sm:w-auto gap-4">
         <span className="text-neutral-500 font-mono text-[11px] sm:text-xs">
-          Showing {startIndex + 1}–{endIndex} of {totalRecords}
+          Showing{" "}
+          <span className="text-black font-semibold">{startIndex + 1}</span> –{" "}
+          <span className="text-black font-semibold">{endIndex}</span> of{" "}
+          <span className="text-black font-semibold">{totalRecords}</span>
         </span>
 
         {/* Rows per page Selector */}

@@ -3,14 +3,18 @@ import { formatCurrency, formatDateTime } from "@/lib/utils";
 
 interface OrderCardProps {
   order: Order;
+  onSelect?: (order: Order) => void;
 }
 
-export function OrderCard({ order }: OrderCardProps) {
+export function OrderCard({ order, onSelect }: OrderCardProps) {
   const isPaid = order.payment_status === "paid";
   const isCancelled = order.status === "cancelled";
 
   return (
-    <div className="p-4 space-y-2.5 hover:bg-neutral-50/50 transition-colors">
+    <div
+      onClick={() => onSelect?.(order)}
+      className="p-4 space-y-2.5 hover:bg-neutral-50/50 transition-colors"
+    >
       {/* Header: Customer Name, Date, Status */}
       <div className="flex items-start justify-between gap-2">
         <div>

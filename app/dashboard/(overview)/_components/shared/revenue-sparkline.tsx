@@ -14,7 +14,7 @@ interface RevenueSparklineProps {
 
 export default function RevenueSparkline({
   data,
-  type,
+  type
 }: RevenueSparklineProps) {
   const series =
     type === "revenue"
@@ -28,11 +28,11 @@ export default function RevenueSparkline({
       type: "area",
       sparkline: { enabled: true },
       animations: { enabled: false },
-      background: "transparent",
+      background: "transparent"
     },
     stroke: {
       curve: "smooth",
-      width: 1.5,
+      width: 1.5
     },
     fill: {
       type: "gradient",
@@ -40,11 +40,11 @@ export default function RevenueSparkline({
         shadeIntensity: 1,
         opacityFrom: 0.35,
         opacityTo: 0.02,
-        stops: [0, 100],
-      },
+        stops: [0, 100]
+      }
     },
     xaxis: {
-      categories: data.map((d) => formatDateTime(d.date).split(",")[0]), // splits off the time/year to just keep "Sep 26"
+      categories: data.map((d) => formatDateTime(d.date).split(",")[0]) // splits off the time/year to just keep "Sep 26"
     },
     colors: [color],
     tooltip: {
@@ -57,7 +57,7 @@ export default function RevenueSparkline({
           if (!opts) return `₱${val.toLocaleString()}`;
           // Grab the exact date for this point using the React data array
           const dateStr = formatDateTime(data[opts.dataPointIndex].date).split(
-            ",",
+            ","
           )[0];
 
           // Format the side-by-side string
@@ -66,23 +66,23 @@ export default function RevenueSparkline({
           }
           return `${dateStr} — ${val.toLocaleString()} gal`;
         },
-        title: { formatter: () => "" },
+        title: { formatter: () => "" }
       },
-      marker: { show: false },
+      marker: { show: false }
     },
-    grid: { padding: { top: 4, bottom: 0, left: 2, right: 2 } },
+    grid: { padding: { top: 4, bottom: 0, left: 2, right: 2 } }
   };
 
   return (
-    <div className="flex flex-col items-end gap-1 shrink-0">
+    <div className="flex flex-col items-end gap-1 shrink-0 mr-8 md:mr-0">
       <div className="w-20">
         <Chart
           type="area"
           series={[
             {
               name: type === "revenue" ? "Revenue" : "Gallons",
-              data: series,
-            },
+              data: series
+            }
           ]}
           options={options}
           height={48}

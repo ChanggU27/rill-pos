@@ -4,7 +4,7 @@ import type { CustomerWithStats } from "@/lib/definitions";
 import {
   ShoppingBagIcon,
   PencilSquareIcon,
-  TrashIcon,
+  TrashIcon
 } from "@heroicons/react/24/outline";
 import { formatCurrency } from "@/lib/utils";
 
@@ -17,13 +17,13 @@ interface CustomerTableRowProps {
 export function CustomerTableRow({
   customer,
   onEdit,
-  onDelete,
+  onDelete
 }: CustomerTableRowProps) {
   const lastOrder = customer.last_order_date
     ? new Date(customer.last_order_date).toLocaleDateString("en-US", {
         month: "short",
         day: "numeric",
-        year: "numeric",
+        year: "numeric"
       })
     : "No orders yet";
 

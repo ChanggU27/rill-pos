@@ -18,6 +18,7 @@ import OrderConfirmModal, {
 } from "./modals/order-confirm-modal";
 import CustomerCombobox from "./refill/customer-combobox";
 import { RefillStepper } from "./refill/refill-stepper";
+import { FloatingToast } from "@/components/shared/floating-toast";
 
 function StockBadge({ item }: { item?: InventoryItem }) {
   if (!item || item.stock === undefined) return null;
@@ -108,12 +109,9 @@ export default function RefillPad({
     setBottled1L(0);
     setPaymentMethod("cash");
     setPaymentStatus("unpaid");
-    setFeedback(null);
   };
 
-  const handleSubmit = (e: React.FormEvent) => {
-    e.preventDefault();
-
+  const handleReview = () => {
     if (!customerId) {
       setFeedback({ type: "error", message: "Please select a customer." });
       return;
@@ -187,8 +185,8 @@ export default function RefillPad({
 
     if (res.success) {
       setIsConfirmOpen(false);
-      setFeedback({ type: "success", message: "Order Confirmed!" });
       handleReset();
+      setFeedback({ type: "success", message: "Order Confirmed!" });
       setTimeout(() => setFeedback(null), 3000);
     } else {
       setIsConfirmOpen(false);
@@ -240,21 +238,15 @@ export default function RefillPad({
 
   return (
     <div className="rounded-xl border border-neutral-300 bg-white shadow-xs flex flex-col h-full lg:h-[calc(100vh-140px)] sticky top-4 overflow-hidden">
+      <FloatingToast
+        type={feedback?.type}
+        message={feedback?.message}
+        onDismiss={() => setFeedback(null)}
+      />
       {/* Header */}
       <div className="flex items-center justify-between border-b border-neutral-200 px-4 py-2.5 bg-neutral-50/70 shrink-0">
         <div className="flex items-center gap-2">
           <h2 className="text-sm font-semibold text-neutral-900">Refill Pad</h2>
-          {feedback && (
-            <span
-              className={`text-xs px-2 py-0.5 rounded-full border ${
-                feedback.type === "success"
-                  ? "bg-emerald-50 text-emerald-700 border-emerald-200"
-                  : "bg-red-50 text-red-700 border-red-200"
-              }`}
-            >
-              {feedback.message}
-            </span>
-          )}
         </div>
         <button
           type="button"
@@ -267,7 +259,7 @@ export default function RefillPad({
         </button>
       </div>
 
-      <form onSubmit={handleSubmit} className="flex flex-col flex-1 min-h-0">
+      <div className="flex flex-col flex-1 min-h-0">
         {/* Customer Select */}
         <div className="p-3 border-b border-neutral-100 bg-white shrink-0 space-y-1.5">
           <label className="block text-xs font-medium text-neutral-700">
@@ -631,7 +623,8 @@ export default function RefillPad({
               </span>
             </div>
             <button
-              type="submit"
+              type="button"
+              onClick={handleReview}
               disabled={totalAmount === 0 || !customerId}
               className="w-full rounded-lg bg-neutral-900 py-3 text-sm font-semibold text-white shadow-xs hover:bg-neutral-700 disabled:opacity-40 transition-colors cursor-pointer"
             >
@@ -639,7 +632,7 @@ export default function RefillPad({
             </button>
           </div>
         </div>
-      </form>
+      </div>
 
       {/* Confirmation Modal */}
       <OrderConfirmModal

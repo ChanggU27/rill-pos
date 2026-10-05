@@ -3,14 +3,18 @@ import { formatCurrency, formatDateTime } from "@/lib/utils";
 
 interface OrderTableRowProps {
   order: Order;
+  onSelect?: (order: Order) => void;
 }
 
-export function OrderTableRow({ order }: OrderTableRowProps) {
+export function OrderTableRow({ order, onSelect }: OrderTableRowProps) {
   const isPaid = order.payment_status === "paid";
   const isCancelled = order.status === "cancelled";
 
   return (
-    <tr className="hover:bg-neutral-50/80 transition-colors">
+    <tr
+      onClick={() => onSelect?.(order)}
+      className="hover:bg-neutral-50/80 transition-colors"
+    >
       <td className="py-3 px-4 text-neutral-600 font-mono whitespace-nowrap">
         {formatDateTime(order.created_at)}
       </td>

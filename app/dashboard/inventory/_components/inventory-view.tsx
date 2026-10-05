@@ -6,6 +6,7 @@ import { InventoryItemCard } from "./item-card";
 import { AdjustStockModal } from "./adjust-stock-modal";
 import { InventoryLogModal } from "./inventory-log-modal";
 import { ScrollText } from "lucide-react";
+import { FloatingToast } from "@/components/shared/floating-toast";
 
 interface InventoryViewProps {
   items: InventoryItem[];
@@ -18,6 +19,10 @@ export function InventoryView({ items }: InventoryViewProps) {
   const [logInitialItemId, setLogInitialItemId] = useState<string | undefined>(
     undefined
   );
+  const [feedback, setFeedback] = useState<{
+    type: "success" | "error";
+    message: string;
+  } | null>(null);
 
   const handleAdjust = (item: InventoryItem) => {
     setSelectedItem(item);
@@ -29,15 +34,27 @@ export function InventoryView({ items }: InventoryViewProps) {
   };
 
   const handleStockUpdated = (itemId: string, newStock: number) => {
+    const updatedItem = inventoryList.find((i) => i.id === itemId);
+    const itemName = updatedItem?.name || "Item";
+    const unit = updatedItem?.unit || "units";
     setInventoryList((prev) =>
       prev.map((i) =>
         i.id === itemId ? { ...i, stock: newStock, updated_at: new Date() } : i
       )
     );
+    setFeedback({
+      type: "success",
+      message: `Stock for ${itemName} updated to ${newStock} ${unit}.`
+    });
   };
 
   return (
     <div className="space-y-3">
+      <FloatingToast
+        type={feedback?.type}
+        message={feedback?.message}
+        onDismiss={() => setFeedback(null)}
+      />
       <div className="flex items-center justify-between pb-1">
         <h2 className="text-xs font-bold uppercase tracking-wider text-neutral-500">
           Products ({inventoryList.length})
@@ -72,7 +89,7 @@ export function InventoryView({ items }: InventoryViewProps) {
       />
 
       <InventoryLogModal
-        key={isLogModalOpen ? (logInitialItemId || "all") : "closed"}
+        key={isLogModalOpen ? logInitialItemId || "all" : "closed"}
         isOpen={isLogModalOpen}
         onClose={() => setIsLogModalOpen(false)}
         initialItemId={logInitialItemId}

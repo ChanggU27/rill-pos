@@ -46,7 +46,7 @@ export default function SideNav() {
 
   return (
     <>
-      {/* 1. Desktop Sidebar */}
+      {/* Desktop Sidebar */}
       <nav
         aria-label="Sidebar Navigation"
         className="hidden md:flex h-full flex-col justify-between bg-[#F9F8F8] border-r border-neutral-200 w-64 flex-none"
@@ -107,7 +107,23 @@ export default function SideNav() {
         </div>
       </nav>
 
-      {/* 2. Mobile Bottom Navigation Bar */}
+      {/* Mobile Top Brand Header */}
+      <header className="md:hidden sticky top-0 z-40 flex items-center justify-between px-3.5 py-2.5 bg-white/95 backdrop-blur-md border-b border-neutral-200">
+        <div className="flex items-center gap-2">
+          <Droplets className="w-5 h-5 text-black" />
+          <span className="font-extrabold text-base tracking-tight text-neutral-900 leading-none">
+            RILL
+          </span>
+          <span className="text-[9px] font-mono font-semibold uppercase tracking-wider text-neutral-600 bg-neutral-100 border border-neutral-200/80 px-1.5 py-0.5 rounded">
+            POS
+          </span>
+        </div>
+        <span className="text-[11px] font-medium text-blue-700 tracking-tight">
+          Water Station Terminal
+        </span>
+      </header>
+
+      {/* Mobile Bottom Navigation Bar */}
       <nav
         aria-label="Mobile Navigation"
         className="fixed bottom-0 inset-x-0 z-50 flex h-14 items-center justify-around bg-white/95 backdrop-blur-md border-t border-neutral-200 md:hidden shadow-lg px-1"

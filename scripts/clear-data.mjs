@@ -1,4 +1,13 @@
+import fs from "node:fs";
 import { Pool } from "@neondatabase/serverless";
+
+if (typeof process.loadEnvFile === "function") {
+  if (fs.existsSync(".env.local")) {
+    process.loadEnvFile(".env.local");
+  } else if (fs.existsSync(".env")) {
+    process.loadEnvFile(".env");
+  }
+}
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 

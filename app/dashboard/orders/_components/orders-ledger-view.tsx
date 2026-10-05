@@ -2,16 +2,15 @@
 
 import { useState, useMemo, useEffect } from "react";
 import type { Order } from "@/lib/definitions";
-import dynamic from "next/dynamic";
 import RevenueComparisonChart from "./revenue-chart";
 import OrdersTable from "./orders-data-table";
+import WaterDispensedChart from "./water-dispensed-chart";
 import type { DateRange } from "react-day-picker";
 import { DateFilterTabs } from "./ledger/date-filter";
-import { ReconciliationBar } from "./ledger/reconciliation-bar";
+import { MetricsBar } from "./ledger/metrics-bar";
 import { generateLedgerPDF } from "@/lib/export-pdf";
 import DocumentArrowDownIcon from "@heroicons/react/24/outline/DocumentArrowDownIcon";
-
-const Chart = dynamic(() => import("react-apexcharts"), { ssr: false });
+import ContainerPie from "./container-pie";
 
 export type DateFilter =
   | "all"
@@ -298,7 +297,7 @@ export default function OrdersLedger({ initialOrders }: OrdersLedgerProps) {
   return (
     <div className="space-y-6">
       {/* 1. Header & Segmented Time Filter */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-2 border-b border-neutral-200">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 pb-3 border-b border-neutral-200">
         <div>
           <h1 className="text-xl font-bold tracking-tight text-neutral-900 uppercase">
             Orders Ledger & Sales
@@ -306,7 +305,7 @@ export default function OrdersLedger({ initialOrders }: OrdersLedgerProps) {
           <p className="text-xs text-neutral-500 mt-0.5"></p>
         </div>
 
-        <div className="flex items-center gap-2">
+        <div className="flex flex-wrap items-center gap-2">
           {/* Date Filter Presets & Custom Calendar */}
           <DateFilterTabs
             orders={orders}
@@ -335,12 +334,12 @@ export default function OrdersLedger({ initialOrders }: OrdersLedgerProps) {
             className="inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-mono transition-colors border-neutral-200 bg-neutral-900 text-white hover:bg-neutral-700"
           >
             <DocumentArrowDownIcon className="w-4 h-4" />
-            <span className="hidden sm:inline">Export PDF</span>
+            <span>Export to PDF</span>
           </button>
         </div>
       </div>
 
-      {/* 2. Unified Financial Reconciliation Bar */}
+      {/* 2. Unified Financial Metrics Bar */}
       <div className="relative space-y-6">
         {/* Loading Overlay / Spinner */}
         {isLoading && (
@@ -350,7 +349,7 @@ export default function OrdersLedger({ initialOrders }: OrdersLedgerProps) {
             </div>
           </div>
         )}
-        <ReconciliationBar
+        <MetricsBar
           metrics={metrics}
           previousMetrics={previousMetrics}
           dateFilter={dateFilter}
@@ -360,74 +359,31 @@ export default function OrdersLedger({ initialOrders }: OrdersLedgerProps) {
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
           {/* Left: Dual Revenue Comparison Chart */}
           <div className="lg:col-span-2">
-            <RevenueComparisonChart orders={orders} dateFilter={dateFilter} />
+            <RevenueComparisonChart
+              orders={orders}
+              dateFilter={dateFilter}
+              metrics={metrics}
+              previousMetrics={previousMetrics}
+            />
           </div>
 
-          {/* Right: Container Distribution Donut (Slim vs Round) */}
-          <div className="bg-white p-5 rounded-lg border border-neutral-200 shadow-xs flex flex-col justify-between">
-            <div className="pb-3 border-b border-neutral-100">
-              <h2 className="text-xs font-semibold uppercase tracking-wider">
-                Container Breakdown
-              </h2>
-              <p className="text-xs text-neutral-400 mt-0.5">
-                Slim faucet vs Round dispenser volume
-              </p>
-            </div>
-
-            <div className="py-2 flex items-center justify-center h-[180px]">
-              {metrics.slimRefills + metrics.roundRefills > 0 ? (
-                <Chart
-                  type="donut"
-                  height="100%"
-                  series={[metrics.slimRefills, metrics.roundRefills]}
-                  options={{
-                    chart: { fontFamily: "inherit" },
-                    labels: ["Slim Containers", "Round Containers"],
-                    colors: ["#5B85AA", "#414770"],
-                    dataLabels: { enabled: false },
-                    legend: {
-                      position: "bottom",
-                      fontSize: "12px",
-                      formatter: (
-                        seriesName: string,
-                        opts?: {
-                          w: { globals: { seriesTotals: number[] } };
-                          seriesIndex: number;
-                        }
-                      ) => {
-                        const total =
-                          opts?.w.globals.seriesTotals[opts.seriesIndex] ?? 0;
-                        return `${seriesName}: ${total.toLocaleString()}`;
-                      }
-                    },
-                    tooltip: {
-                      theme: "dark",
-                      y: {
-                        formatter: (val: number) =>
-                          `${val.toLocaleString()} units`
-                      }
-                    }
-                  }}
-                />
-              ) : (
-                <div className="text-xs text-neutral-400 text-center py-8">
-                  No refill volume recorded for this period
-                </div>
-              )}
-            </div>
-
-            <div className="pt-3 border-t border-neutral-100 flex items-center justify-between text-xs text-neutral-600">
-              <span>Total Units Refilled</span>
-              <span className="font-semibold text-neutral-900 font-mono">
-                {(metrics.slimRefills + metrics.roundRefills).toLocaleString()}{" "}
-                containers
-              </span>
-            </div>
-          </div>
+          <ContainerPie metrics={metrics} />
         </div>
 
-        {/* 3. Search & Filter Table */}
-        <OrdersTable orders={filteredOrders} />
+        {/* 3. Water Dispensed Chart & Search & Filter Table */}
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-stretch lg:h-[550px] lg:max-h-[550px]">
+          <div className="lg:col-span-5 xl:col-span-5 h-full min-h-0">
+            <WaterDispensedChart
+              orders={orders}
+              dateFilter={dateFilter}
+              metrics={metrics}
+              previousMetrics={previousMetrics}
+            />
+          </div>
+          <div className="lg:col-span-7 xl:col-span-7 min-w-0 h-full min-h-0 flex flex-col">
+            <OrdersTable orders={filteredOrders} />
+          </div>
+        </div>
       </div>
     </div>
   );

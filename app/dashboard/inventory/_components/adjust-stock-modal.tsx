@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition } from "react";
+import { useState } from "react";
 import type { InventoryItem } from "@/lib/definitions";
 import { updateInventoryStock } from "@/lib/actions/inventory";
 import {
@@ -28,7 +28,7 @@ export function AdjustStockModal({
   const [prevItem, setPrevItem] = useState(item);
   const [stockVal, setStockVal] = useState<number>(item?.stock ?? 0);
   const [error, setError] = useState<string | null>(null);
-  const [isPending, startTransition] = useTransition();
+  const [isPending, setIsPending] = useState(false);
 
   if (item !== prevItem) {
     setPrevItem(item);
@@ -60,19 +60,28 @@ export function AdjustStockModal({
     setStockVal((prev) => Math.max(0, prev + amount));
   };
 
-  const handleSave = () => {
+  const handleSave = async () => {
     setError(null);
-    startTransition(async () => {
+    setIsPending(true);
+
+    try {
       const res = await updateInventoryStock(item.id, stockVal);
       if (!res.success) {
         setError(res.error || "Failed to update stock.");
+        setIsPending(false);
         return;
       }
+
       if (onStockUpdated && res.data) {
         onStockUpdated(item.id, res.data.newStock);
       }
       onClose();
-    });
+    } catch (error) {
+      console.error("Adjust stock error:", error);
+      setError("An unexpected error occurred. Please try again.");
+    } finally {
+      setIsPending(false);
+    }
   };
 
   return (
@@ -173,7 +182,7 @@ export function AdjustStockModal({
           </div>
         </div>
 
-        <DialogFooter className="pt-3 border-t border-neutral-100 flex items-center justify-end gap-2">
+        <DialogFooter className="pt-3 border-t border-neutral-100 flex flex-row items-center justify-end gap-2">
           <button
             type="button"
             onClick={onClose}

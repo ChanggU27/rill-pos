@@ -2,8 +2,9 @@
 import { useMemo } from "react";
 import dynamic from "next/dynamic";
 import type { Order } from "@/lib/definitions";
-import type { DateFilter } from "./orders-ledger-view";
+import type { DateFilter, LedgerMetrics } from "./orders-ledger-view";
 import { formatCurrency } from "@/lib/utils";
+import { TrendBadge } from "./ledger/trend-badge";
 
 // Safe client-only dynamic import (prevents SSR crash)
 const Chart = dynamic(() => import("react-apexcharts"), { ssr: false });
@@ -11,11 +12,15 @@ const Chart = dynamic(() => import("react-apexcharts"), { ssr: false });
 interface RevenueComparisonChartProps {
   orders: Order[];
   dateFilter: DateFilter;
+  metrics: LedgerMetrics;
+  previousMetrics: LedgerMetrics;
 }
 
 export default function RevenueComparisonChart({
   orders,
   dateFilter,
+  metrics,
+  previousMetrics
 }: RevenueComparisonChartProps) {
   const chartData = useMemo(() => {
     const toISODate = (d: Date) => d.toISOString().split("T")[0];
@@ -40,7 +45,7 @@ export default function RevenueComparisonChart({
         { label: "2 PM", hour: 14, current: 0, previous: 0 },
         { label: "4 PM", hour: 16, current: 0, previous: 0 },
         { label: "6 PM", hour: 18, current: 0, previous: 0 },
-        { label: "8 PM", hour: 20, current: 0, previous: 0 },
+        { label: "8 PM", hour: 20, current: 0, previous: 0 }
       ];
 
       orders.forEach((order) => {
@@ -72,10 +77,10 @@ export default function RevenueComparisonChart({
         series: [
           {
             name: isToday ? "Today" : "Yesterday",
-            data: slots.map((s) => s.current),
+            data: slots.map((s) => s.current)
           },
-          { name: "Last Week", data: slots.map((s) => s.previous) },
-        ],
+          { name: "Last Week", data: slots.map((s) => s.previous) }
+        ]
       };
     }
 
@@ -92,7 +97,7 @@ export default function RevenueComparisonChart({
       for (let i = 0; i < 12; i++) {
         const d = new Date(now.getFullYear(), i, 1);
         const label = new Intl.DateTimeFormat("en-PH", {
-          month: "short",
+          month: "short"
         }).format(d);
         months.push({ label, monthIndex: i, current: 0, previous: 0 });
       }
@@ -120,8 +125,8 @@ export default function RevenueComparisonChart({
         categories: months.map((m) => m.label),
         series: [
           { name: "This Year", data: months.map((m) => m.current) },
-          { name: "Last Year", data: months.map((m) => m.previous) },
-        ],
+          { name: "Last Year", data: months.map((m) => m.previous) }
+        ]
       };
     }
 
@@ -141,7 +146,7 @@ export default function RevenueComparisonChart({
       const iterDate = new Date(
         earliestDate.getFullYear(),
         earliestDate.getMonth(),
-        1,
+        1
       );
       const endDate = new Date(now.getFullYear(), now.getMonth(), 1);
 
@@ -149,7 +154,7 @@ export default function RevenueComparisonChart({
         const yearMonth = `${iterDate.getFullYear()}-${String(iterDate.getMonth() + 1).padStart(2, "0")}`;
         const label = new Intl.DateTimeFormat("en-PH", {
           month: "short",
-          year: "numeric",
+          year: "numeric"
         }).format(iterDate);
         months.push({ label, yearMonth, current: 0 });
 
@@ -171,7 +176,7 @@ export default function RevenueComparisonChart({
         title: "All Time Revenue (Lifetime)",
         badge: "Monthly",
         categories: months.map((m) => m.label),
-        series: [{ name: "Revenue", data: months.map((m) => m.current) }],
+        series: [{ name: "Revenue", data: months.map((m) => m.current) }]
       };
     }
 
@@ -187,7 +192,7 @@ export default function RevenueComparisonChart({
       }
 
       const diffDays = Math.ceil(
-        (latestDate.getTime() - earliestDate.getTime()) / (1000 * 60 * 60 * 24),
+        (latestDate.getTime() - earliestDate.getTime()) / (1000 * 60 * 60 * 24)
       );
       const useMonths = diffDays > 60; // Group by month if range is longer than 2 months
 
@@ -199,13 +204,13 @@ export default function RevenueComparisonChart({
         const endMonth = new Date(
           latestDate.getFullYear(),
           latestDate.getMonth(),
-          1,
+          1
         );
         while (iterDate <= endMonth) {
           const key = `${iterDate.getFullYear()}-${String(iterDate.getMonth() + 1).padStart(2, "0")}`;
           const label = new Intl.DateTimeFormat("en-PH", {
             month: "short",
-            year: "numeric",
+            year: "numeric"
           }).format(iterDate);
           buckets.push({ label, key, current: 0 });
           iterDate.setMonth(iterDate.getMonth() + 1);
@@ -218,7 +223,7 @@ export default function RevenueComparisonChart({
           const key = toISODate(iterDate);
           const label = new Intl.DateTimeFormat("en-PH", {
             month: "short",
-            day: "numeric",
+            day: "numeric"
           }).format(iterDate);
           buckets.push({ label, key, current: 0 });
           iterDate.setDate(iterDate.getDate() + 1);
@@ -241,7 +246,7 @@ export default function RevenueComparisonChart({
         title: "Custom Range Revenue",
         badge: useMonths ? "Monthly" : "Daily",
         categories: buckets.map((b) => b.label),
-        series: [{ name: "Revenue", data: buckets.map((b) => b.current) }],
+        series: [{ name: "Revenue", data: buckets.map((b) => b.current) }]
       };
     }
 
@@ -268,7 +273,7 @@ export default function RevenueComparisonChart({
       const label = new Intl.DateTimeFormat("en-PH", {
         weekday: dayCount === 7 ? "short" : undefined,
         month: "numeric",
-        day: "numeric",
+        day: "numeric"
       }).format(curDate);
 
       days.push({
@@ -276,7 +281,7 @@ export default function RevenueComparisonChart({
         currentStr: toISODate(curDate),
         previousStr: toISODate(prevDate),
         current: 0,
-        previous: 0,
+        previous: 0
       });
     }
 
@@ -299,23 +304,33 @@ export default function RevenueComparisonChart({
       categories: days.map((d) => d.label),
       series: [
         { name: currentName, data: days.map((d) => d.current) },
-        { name: previousName, data: days.map((d) => d.previous) },
-      ],
+        { name: previousName, data: days.map((d) => d.previous) }
+      ]
     };
   }, [orders, dateFilter]);
 
   return (
-    <div className="bg-white p-5 rounded-lg border border-zinc-200 shadow-xs">
-      {/* Card header */}
-      <div className="flex items-center justify-between pb-3 border-b border-zinc-00">
-        <h2 className="text-xs font-semibold uppercase tracking-wider">
-          {chartData.title}
-        </h2>
-        <p className="text-xs text-zinc-400 mt-0.5">
-          Period-over-period sales performance comparison
-        </p>
+    <div className="bg-white p-5 rounded-lg border border-neutral-200 shadow-xs">
+      <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
+        <div className="flex flex-col items-start gap-1">
+          <div className="flex items-center gap-2">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-900">
+              {chartData.title}
+            </h2>
+            {dateFilter !== "all" && (
+              <TrendBadge
+                current={metrics.grossRevenue}
+                previous={previousMetrics.grossRevenue}
+              />
+            )}
+          </div>
 
-        <span className="text-xs font-mono font-medium text-zinc-700 bg-blue px-2 py-1 rounded">
+          <p className="text-[11px] text-neutral-400 mt-0.5">
+            Period-over-period sales performance comparison
+          </p>
+        </div>
+
+        <span className="text-[10px] font-mono font-medium text-neutral-600 bg-neutral-100 px-2 py-0.5 rounded">
           {chartData.badge}
         </span>
       </div>
@@ -329,47 +344,47 @@ export default function RevenueComparisonChart({
           options={{
             chart: {
               toolbar: { show: false },
-              fontFamily: "inherit",
+              fontFamily: "inherit"
             },
 
             colors: ["#2B53CE", "#a1a1aa"],
             stroke: {
               curve: "smooth",
               width: chartData.series.length === 1 ? [3] : [3, 2],
-              dashArray: chartData.series.length === 1 ? [0] : [0, 5],
+              dashArray: chartData.series.length === 1 ? [0] : [0, 5]
             },
             markers: {
               size: 0,
-              hover: { size: 5 },
+              hover: { size: 5 }
             },
             legend: {
               show: true,
               position: "top",
               horizontalAlign: "right",
               fontSize: "11px",
-              labels: { colors: "#71717a" },
+              labels: { colors: "#71717a" }
             },
             grid: {
               borderColor: "#f4f4f5",
               strokeDashArray: 4,
-              yaxis: { lines: { show: true } },
+              yaxis: { lines: { show: true } }
             },
             xaxis: {
               categories: chartData.categories,
               labels: { style: { colors: "#71717a", fontSize: "11px" } },
               axisBorder: { show: false },
-              axisTicks: { show: false },
+              axisTicks: { show: false }
             },
             yaxis: {
               labels: {
                 formatter: (val: number) => `₱${val.toLocaleString()}`,
-                style: { colors: "#71717a", fontSize: "11px" },
-              },
+                style: { colors: "#71717a", fontSize: "11px" }
+              }
             },
             tooltip: {
               theme: "dark",
-              y: { formatter: (val: number) => formatCurrency(val) },
-            },
+              y: { formatter: (val: number) => formatCurrency(val) }
+            }
           }}
         />
       </div>
