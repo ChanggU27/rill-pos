@@ -15,6 +15,14 @@ export const PRICING = {
   }
 } as const;
 
+export type StationPricing = {
+  refill: number;
+  round_container: number;
+  slim_container: number;
+  bottled_500ml: number;
+  bottled_1l: number;
+};
+
 export type WaterType = "mineral";
 export type OrderType = "delivery";
 export type PaymentMethod = "cash" | "online";
@@ -23,27 +31,34 @@ export type OrderStatus = "pending" | "delivered" | "cancelled";
 
 // Shared deterministic billing calculation used by both client UI and server actions.
 // Guarantees that neither network latency nor client manipulation can produce mismatched invoices.
-export function calculateOrderTotal(quantities: {
-  roundRefillQty?: number;
-  slimRefillQty?: number;
-  newRoundQty?: number;
-  newSlimQty?: number;
-  bottled500mlQty?: number;
-  bottled1LQty?: number;
-}): number {
+export function calculateOrderTotal(
+  quantities: {
+    roundRefillQty?: number;
+    slimRefillQty?: number;
+    newRoundQty?: number;
+    newSlimQty?: number;
+    bottled500mlQty?: number;
+    bottled1LQty?: number;
+  },
+  pricing?: StationPricing
+): number {
   const roundRefills = quantities.roundRefillQty || 0;
   const slimRefills = quantities.slimRefillQty || 0;
   const newRound = quantities.newRoundQty || 0;
   const newSlim = quantities.newSlimQty || 0;
   const bottled500ml = quantities.bottled500mlQty || 0;
   const bottled1L = quantities.bottled1LQty || 0;
-
-  const refillTotal = (roundRefills + slimRefills) * PRICING.refill;
-  const newRoundTotal = newRound * PRICING.containers.round;
-  const newSlimTotal = newSlim * PRICING.containers.slim;
-  const bottled500mlTotal = bottled500ml * PRICING.bottledWater.size500ml;
-  const bottled1LTotal = bottled1L * PRICING.bottledWater.size1L;
-
+  const refillRate = pricing?.refill ?? PRICING.refill;
+  const roundContainerRate =
+    pricing?.round_container ?? PRICING.containers.round;
+  const slimContainerRate = pricing?.slim_container ?? PRICING.containers.slim;
+  const b500Rate = pricing?.bottled_500ml ?? PRICING.bottledWater.size500ml;
+  const b1lRate = pricing?.bottled_1l ?? PRICING.bottledWater.size1L;
+  const refillTotal = (roundRefills + slimRefills) * refillRate;
+  const newRoundTotal = newRound * roundContainerRate;
+  const newSlimTotal = newSlim * slimContainerRate;
+  const bottled500mlTotal = bottled500ml * b500Rate;
+  const bottled1LTotal = bottled1L * b1lRate;
   return (
     refillTotal +
     newRoundTotal +

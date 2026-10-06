@@ -14,13 +14,11 @@ export {
   type UpdateCustomerInput
 } from "./actions/customers";
 
-export {
-  loginUser,
-  logoutUser,
-  type LoginInput
-} from "./actions/auth";
+export { loginUser, logoutUser, type LoginInput } from "./actions/auth";
 
 export {
   updateInventoryStock,
   adjustInventoryStock
 } from "./actions/inventory";
+
+export { updateStationPrices } from "./actions/pricing";

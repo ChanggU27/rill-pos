@@ -19,7 +19,7 @@ export default function ContainerPie({ metrics }: ContainerPieProps) {
           <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-900">
             Container Breakdown
           </h2>
-          <p className="text-[11px] text-neutral-400 mt-0.5">
+          <p className="text-[11px] text-sky-400 mt-0.5">
             Slim faucet vs Round dispenser volume
           </p>
         </div>

@@ -3,20 +3,27 @@ import {
   fetchActiveOrders,
   fetchCustomers,
   fetchWeeklyRevenue,
-  fetchInventory
+  fetchInventory,
+  fetchStationPricing
 } from "@/lib/data";
 import PosTicker from "./_components/metrics-ribbon";
 import OrderQueue from "./_components/active-order-queue";
 import QuickRefillPad from "./_components/refill-pad";
+import type { Metadata } from "next";
+
+export const metadata: Metadata = {
+  title: "POS Terminal | Rill POS"
+};
 
 export default async function DashboardPage() {
-  const [metrics, orders, customers, weeklyRevenue, inventory] =
+  const [metrics, orders, customers, weeklyRevenue, inventory, pricing] =
     await Promise.all([
       fetchPosDashboardData(),
       fetchActiveOrders(),
       fetchCustomers(),
       fetchWeeklyRevenue(),
-      fetchInventory()
+      fetchInventory(),
+      fetchStationPricing()
     ]);
 
   return (
@@ -32,7 +39,11 @@ export default async function DashboardPage() {
 
         {/* Right Column (Dispatch & Refill Pad) */}
         <div className="lg:col-span-5">
-          <QuickRefillPad customers={customers} inventory={inventory} />
+          <QuickRefillPad
+            customers={customers}
+            inventory={inventory}
+            pricing={pricing}
+          />
         </div>
       </div>
     </div>

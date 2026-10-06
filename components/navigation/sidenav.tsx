@@ -17,7 +17,8 @@ import {
   ClipboardDocumentListIcon,
   UserGroupIcon,
   ArchiveBoxIcon,
-  ArrowRightEndOnRectangleIcon
+  ArrowRightEndOnRectangleIcon,
+  Cog6ToothIcon
 } from "@heroicons/react/24/outline";
 import { logoutUser } from "@/lib/actions";
 import { Droplets } from "lucide-react";
@@ -30,7 +31,8 @@ const navLinks = [
     icon: ClipboardDocumentListIcon
   },
   { name: "Customers", href: "/dashboard/customers", icon: UserGroupIcon },
-  { name: "Inventory", href: "/dashboard/inventory", icon: ArchiveBoxIcon }
+  { name: "Inventory", href: "/dashboard/inventory", icon: ArchiveBoxIcon },
+  { name: "Settings", href: "/dashboard/settings", icon: Cog6ToothIcon }
 ] as const;
 
 export default function SideNav() {
@@ -63,7 +65,7 @@ export default function SideNav() {
                 POS
               </span>
             </div>
-            <span className="text-[11px] font-medium text-blue-700 tracking-tight mt-1">
+            <span className="text-[11px] font-medium text-sky-500 tracking-tight mt-1">
               Water Station Terminal
             </span>
           </div>
@@ -80,7 +82,7 @@ export default function SideNav() {
                   className={cn(
                     "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400",
                     isActive
-                      ? "bg-gray-200 text-blue-700 font-semibold"
+                      ? "bg-gray-200 text-sky-500 font-semibold"
                       : "text-neutral-700 hover:bg-gray-200 hover:text-neutral-900"
                   )}
                 >
@@ -118,7 +120,7 @@ export default function SideNav() {
             POS
           </span>
         </div>
-        <span className="text-[11px] font-medium text-blue-700 tracking-tight">
+        <span className="text-[11px] font-medium text-sky-500 tracking-tight">
           Water Station Terminal
         </span>
       </header>
@@ -139,7 +141,7 @@ export default function SideNav() {
               className={cn(
                 "flex flex-col items-center justify-center flex-1 py-1 text-[10px] font-medium transition-colors",
                 isActive
-                  ? "text-blue-700 font-semibold"
+                  ? "text-sky-500 font-semibold"
                   : "text-neutral-500 hover:text-neutral-900"
               )}
             >

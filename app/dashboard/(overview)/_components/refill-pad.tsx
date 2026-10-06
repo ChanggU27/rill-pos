@@ -1,7 +1,11 @@
 "use client";
 
 import { useState, useMemo } from "react";
-import type { Customer, InventoryItem } from "@/lib/definitions";
+import type {
+  Customer,
+  InventoryItem,
+  StationPricing
+} from "@/lib/definitions";
 import {
   PRICING,
   calculateOrderTotal,
@@ -42,15 +46,25 @@ function StockBadge({ item }: { item?: InventoryItem }) {
 interface RefillPadProps {
   customers: Customer[];
   inventory?: InventoryItem[];
+  pricing?: StationPricing;
 }
 
 export default function RefillPad({
   customers,
-  inventory = []
+  inventory = [],
+  pricing
 }: RefillPadProps) {
   const stockMap = useMemo(() => {
     return new Map(inventory.map((item) => [item.id, item]));
   }, [inventory]);
+
+  const activePricing: StationPricing = pricing ?? {
+    refill: PRICING.refill,
+    round_container: PRICING.containers.round,
+    slim_container: PRICING.containers.slim,
+    bottled_500ml: PRICING.bottledWater.size500ml,
+    bottled_1l: PRICING.bottledWater.size1L
+  };
 
   const [customerId, setCustomerId] = useState(customers[0]?.id || "");
 
@@ -81,14 +95,17 @@ export default function RefillPad({
   const [isConfirmOpen, setIsConfirmOpen] = useState(false);
 
   // Single source of truth calculation from definitions.ts
-  const totalAmount = calculateOrderTotal({
-    roundRefillQty: roundRefill,
-    slimRefillQty: slimRefill,
-    newRoundQty: newRound,
-    newSlimQty: newSlim,
-    bottled500mlQty: bottled500ml,
-    bottled1LQty: bottled1L
-  });
+  const totalAmount = calculateOrderTotal(
+    {
+      roundRefillQty: roundRefill,
+      slimRefillQty: slimRefill,
+      newRoundQty: newRound,
+      newSlimQty: newSlim,
+      bottled500mlQty: bottled500ml,
+      bottled1LQty: bottled1L
+    },
+    activePricing
+  );
 
   const totalGallons = calculateTotalGallons({
     roundRefillQty: roundRefill,
@@ -201,38 +218,38 @@ export default function RefillPad({
     {
       label: "Round Refill (Mineral)",
       qty: roundRefill,
-      unitPrice: PRICING.refill,
-      subtotal: roundRefill * PRICING.refill
+      unitPrice: activePricing.refill,
+      subtotal: roundRefill * activePricing.refill
     },
     {
       label: "Slim Refill (Mineral)",
       qty: slimRefill,
-      unitPrice: PRICING.refill,
-      subtotal: slimRefill * PRICING.refill
+      unitPrice: activePricing.refill,
+      subtotal: slimRefill * activePricing.refill
     },
     {
       label: "New Round Container",
       qty: newRound,
-      unitPrice: PRICING.containers.round,
-      subtotal: newRound * PRICING.containers.round
+      unitPrice: activePricing.round_container,
+      subtotal: newRound * activePricing.round_container
     },
     {
       label: "New Slim Container",
       qty: newSlim,
-      unitPrice: PRICING.containers.slim,
-      subtotal: newSlim * PRICING.containers.slim
+      unitPrice: activePricing.slim_container,
+      subtotal: newSlim * activePricing.slim_container
     },
     {
       label: "Bottled Water 500ml",
       qty: bottled500ml,
-      unitPrice: PRICING.bottledWater.size500ml,
-      subtotal: bottled500ml * PRICING.bottledWater.size500ml
+      unitPrice: activePricing.bottled_500ml,
+      subtotal: bottled500ml * activePricing.bottled_500ml
     },
     {
       label: "Bottled Water 1L",
       qty: bottled1L,
-      unitPrice: PRICING.bottledWater.size1L,
-      subtotal: bottled1L * PRICING.bottledWater.size1L
+      unitPrice: activePricing.bottled_1l,
+      subtotal: bottled1L * activePricing.bottled_1l
     }
   ].filter((item) => item.qty > 0);
 
@@ -293,20 +310,20 @@ export default function RefillPad({
                 Mineral Water Refills
               </span>
               <span className="text-[11px] font-mono text-neutral-500">
-                ₱{PRICING.refill} / refill
+                ₱{activePricing.refill} / refill
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
               <RefillStepper
                 label="Round Gallon"
-                subtitle={`₱${PRICING.refill}`}
+                subtitle={`₱${activePricing.refill}`}
                 value={roundRefill}
                 onChange={setRoundRefill}
               />
               <RefillStepper
                 label="Slim Gallon"
-                subtitle={`₱${PRICING.refill}`}
+                subtitle={`₱${activePricing.refill}`}
                 value={slimRefill}
                 onChange={setSlimRefill}
               />
@@ -320,8 +337,8 @@ export default function RefillPad({
                 Bottled Water
               </span>
               <span className="text-[11px] font-mono text-neutral-500">
-                ₱{PRICING.bottledWater.size500ml}/500ml · ₱
-                {PRICING.bottledWater.size1L}/1L
+                ₱{activePricing.bottled_500ml}/500ml · ₱
+                {activePricing.bottled_1l}/1L
               </span>
             </div>
 
@@ -337,9 +354,9 @@ export default function RefillPad({
                       <StockBadge item={stockMap.get("bottled_500ml")} />
                     </div>
                     <span className="text-[10px] text-neutral-500 font-mono">
-                      ₱{PRICING.bottledWater.size500ml}/pc ·{" "}
+                      ₱{activePricing.bottled_500ml}/pc ·{" "}
                       {PRICING.bottledWater.case500mlCount}/cs (₱
-                      {PRICING.bottledWater.size500ml *
+                      {activePricing.bottled_500ml *
                         PRICING.bottledWater.case500mlCount}
                       )
                     </span>
@@ -431,9 +448,9 @@ export default function RefillPad({
                       <StockBadge item={stockMap.get("bottled_1l")} />
                     </div>
                     <span className="text-[10px] text-neutral-500 font-mono">
-                      ₱{PRICING.bottledWater.size1L}/pc ·{" "}
+                      ₱{activePricing.bottled_1l}/pc ·{" "}
                       {PRICING.bottledWater.case1LCount}/cs (₱
-                      {PRICING.bottledWater.size1L *
+                      {activePricing.bottled_1l *
                         PRICING.bottledWater.case1LCount}
                       )
                     </span>
@@ -520,14 +537,14 @@ export default function RefillPad({
                 New Containers
               </span>
               <span className="text-[11px] font-mono text-neutral-500">
-                ₱{PRICING.containers.round} / container
+                ₱{activePricing.round_container} / container
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
               <RefillStepper
                 label="New Round"
-                subtitle={`₱${PRICING.containers.round}`}
+                subtitle={`₱${activePricing.round_container}`}
                 value={newRound}
                 onChange={setNewRound}
                 stock={stockMap.get("round_5gal")?.stock}
@@ -537,7 +554,7 @@ export default function RefillPad({
               />
               <RefillStepper
                 label="New Slim"
-                subtitle={`₱${PRICING.containers.slim}`}
+                subtitle={`₱${activePricing.slim_container}`}
                 value={newSlim}
                 onChange={setNewSlim}
                 stock={stockMap.get("slim_5gal")?.stock}

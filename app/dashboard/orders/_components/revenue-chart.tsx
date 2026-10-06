@@ -3,6 +3,7 @@ import { useMemo } from "react";
 import dynamic from "next/dynamic";
 import type { Order } from "@/lib/definitions";
 import type { DateFilter, LedgerMetrics } from "./orders-ledger-view";
+import type { DateRange } from "react-day-picker";
 import { formatCurrency } from "@/lib/utils";
 import { TrendBadge } from "./ledger/trend-badge";
 
@@ -12,6 +13,7 @@ const Chart = dynamic(() => import("react-apexcharts"), { ssr: false });
 interface RevenueComparisonChartProps {
   orders: Order[];
   dateFilter: DateFilter;
+  customRange?: DateRange;
   metrics: LedgerMetrics;
   previousMetrics: LedgerMetrics;
 }
@@ -19,6 +21,7 @@ interface RevenueComparisonChartProps {
 export default function RevenueComparisonChart({
   orders,
   dateFilter,
+  customRange,
   metrics,
   previousMetrics
 }: RevenueComparisonChartProps) {
@@ -185,16 +188,75 @@ export default function RevenueComparisonChart({
       let earliestDate = new Date();
       let latestDate = new Date();
 
-      if (orders.length > 0) {
+      if (customRange?.from) {
+        earliestDate = new Date(customRange.from);
+        latestDate = new Date(customRange.to || customRange.from);
+      } else if (orders.length > 0) {
         const timestamps = orders.map((o) => new Date(o.created_at).getTime());
         earliestDate = new Date(Math.min(...timestamps));
         latestDate = new Date(Math.max(...timestamps));
       }
 
+      const isSingleDay =
+        earliestDate.toDateString() === latestDate.toDateString();
+
+      if (isSingleDay) {
+        const targetDateStr = toISODate(earliestDate);
+        const comparisonDate = new Date(earliestDate);
+        comparisonDate.setDate(earliestDate.getDate() - 7);
+        const comparisonDateStr = toISODate(comparisonDate);
+
+        const slots = [
+          { label: "8 AM", hour: 8, current: 0, previous: 0 },
+          { label: "10 AM", hour: 10, current: 0, previous: 0 },
+          { label: "12 PM", hour: 12, current: 0, previous: 0 },
+          { label: "2 PM", hour: 14, current: 0, previous: 0 },
+          { label: "4 PM", hour: 16, current: 0, previous: 0 },
+          { label: "6 PM", hour: 18, current: 0, previous: 0 },
+          { label: "8 PM", hour: 20, current: 0, previous: 0 }
+        ];
+
+        orders.forEach((order) => {
+          if (order.status === "cancelled" || order.payment_status !== "paid")
+            return;
+          const orderDate = new Date(order.created_at);
+          const orderDateStr = toISODate(orderDate);
+          const orderHour = orderDate.getHours();
+
+          let targetSlot = slots[0];
+          for (const slot of slots) {
+            if (orderHour >= slot.hour - 1) targetSlot = slot;
+          }
+
+          const amount = Number(order.total_amount) || 0;
+          if (orderDateStr === targetDateStr) {
+            targetSlot.current += amount;
+          } else if (orderDateStr === comparisonDateStr) {
+            targetSlot.previous += amount;
+          }
+        });
+
+        return {
+          title: `Sales on ${new Intl.DateTimeFormat("en-PH", {
+            month: "short",
+            day: "numeric"
+          }).format(earliestDate)}`,
+          badge: "Hourly",
+          categories: slots.map((s) => s.label),
+          series: [
+            {
+              name: "Selected Day",
+              data: slots.map((s) => s.current)
+            },
+            { name: "Prior Week", data: slots.map((s) => s.previous) }
+          ]
+        };
+      }
+
       const diffDays = Math.ceil(
         (latestDate.getTime() - earliestDate.getTime()) / (1000 * 60 * 60 * 24)
       );
-      const useMonths = diffDays > 60; // Group by month if range is longer than 2 months
+      const useMonths = diffDays > 60;
 
       const buckets: { label: string; key: string; current: number }[] = [];
       const iterDate = new Date(earliestDate);
@@ -307,7 +369,7 @@ export default function RevenueComparisonChart({
         { name: previousName, data: days.map((d) => d.previous) }
       ]
     };
-  }, [orders, dateFilter]);
+  }, [orders, dateFilter, customRange]);
 
   return (
     <div className="bg-white p-5 rounded-lg border border-neutral-200 shadow-xs">
@@ -325,7 +387,7 @@ export default function RevenueComparisonChart({
             )}
           </div>
 
-          <p className="text-[11px] text-neutral-400 mt-0.5">
+          <p className="text-[11px] text-sky-400 mt-0.5">
             Period-over-period sales performance comparison
           </p>
         </div>
@@ -336,10 +398,11 @@ export default function RevenueComparisonChart({
       </div>
 
       {/* Line chart*/}
-      <div className="pt-4 h-[240px]">
+      <div className="pt-4 h-[240px] w-full">
         <Chart
           type="line"
           height="100%"
+          width="100%"
           series={chartData.series}
           options={{
             chart: {
@@ -354,7 +417,7 @@ export default function RevenueComparisonChart({
               dashArray: chartData.series.length === 1 ? [0] : [0, 5]
             },
             markers: {
-              size: 0,
+              size: chartData.categories.length === 1 ? 4 : 0,
               hover: { size: 5 }
             },
             legend: {
@@ -370,8 +433,15 @@ export default function RevenueComparisonChart({
               yaxis: { lines: { show: true } }
             },
             xaxis: {
+              type: "category",
               categories: chartData.categories,
-              labels: { style: { colors: "#71717a", fontSize: "11px" } },
+              tickPlacement: "on",
+              tickAmount: chartData.categories.length > 12 ? 10 : undefined,
+              labels: {
+                style: { colors: "#71717a", fontSize: "11px" },
+                rotate: 0,
+                hideOverlappingLabels: true
+              },
               axisBorder: { show: false },
               axisTicks: { show: false }
             },

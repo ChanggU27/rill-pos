@@ -14,7 +14,7 @@ export default function NotFound() {
         </span>
       </div>
 
-      <span className="text-xs font-bold uppercase tracking-wider">
+      <span className="text-xs text-red-600 font-bold uppercase tracking-wider">
         404 Error
       </span>
       <h1 className="mt-2 text-3xl font-bold tracking-tight text-neutral-900 sm:text-4xl">

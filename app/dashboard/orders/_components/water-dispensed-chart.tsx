@@ -4,6 +4,7 @@ import { useMemo } from "react";
 import dynamic from "next/dynamic";
 import type { Order } from "@/lib/definitions";
 import type { DateFilter, LedgerMetrics } from "./orders-ledger-view";
+import type { DateRange } from "react-day-picker";
 import { TrendBadge } from "./ledger/trend-badge";
 
 // Safe dynamic import to prevent SSR hydration crashes with ApexCharts
@@ -12,6 +13,7 @@ const Chart = dynamic(() => import("react-apexcharts"), { ssr: false });
 interface WaterDispensedChartProps {
   orders: Order[];
   dateFilter: DateFilter;
+  customRange?: DateRange;
   metrics: LedgerMetrics;
   previousMetrics: LedgerMetrics;
 }
@@ -19,6 +21,7 @@ interface WaterDispensedChartProps {
 export default function WaterDispensedChart({
   orders,
   dateFilter,
+  customRange,
   metrics,
   previousMetrics
 }: WaterDispensedChartProps) {
@@ -119,6 +122,178 @@ export default function WaterDispensedChart({
       };
     }
 
+    if (dateFilter === "all") {
+      let earliestDate = new Date();
+      if (orders.length > 0) {
+        const timestamps = orders.map((o) => new Date(o.created_at).getTime());
+        earliestDate = new Date(Math.min(...timestamps));
+      }
+
+      const months: { label: string; yearMonth: string; volume: number }[] = [];
+      const iterDate = new Date(
+        earliestDate.getFullYear(),
+        earliestDate.getMonth(),
+        1
+      );
+      const endDate = new Date(now.getFullYear(), now.getMonth(), 1);
+
+      while (iterDate <= endDate) {
+        const yearMonth = `${iterDate.getFullYear()}-${String(iterDate.getMonth() + 1).padStart(2, "0")}`;
+        const label = new Intl.DateTimeFormat("en-PH", {
+          month: "short",
+          year: "numeric"
+        }).format(iterDate);
+        months.push({ label, yearMonth, volume: 0 });
+        iterDate.setMonth(iterDate.getMonth() + 1);
+      }
+
+      orders.forEach((order) => {
+        if (order.status === "cancelled") return;
+        const d = new Date(order.created_at);
+        const yearMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+        const match = months.find((m) => m.yearMonth === yearMonth);
+        if (match) match.volume += getOrderGallons(order);
+      });
+
+      return {
+        badge: "All-Time Monthly",
+        categories: months.map((m) => m.label),
+        series: [
+          {
+            name: "Gallons",
+            data: months.map((m) => Math.round(m.volume * 10) / 10)
+          }
+        ],
+        peakSlot: months.reduce(
+          (max, cur) => (cur.volume > (max?.volume ?? 0) ? cur : max),
+          months[0] ?? { label: "N/A", volume: 0 }
+        )
+      };
+    }
+
+    if (dateFilter === "custom") {
+      let earliestDate = new Date();
+      let latestDate = new Date();
+
+      if (customRange?.from) {
+        earliestDate = new Date(customRange.from);
+        latestDate = new Date(customRange.to || customRange.from);
+      } else if (orders.length > 0) {
+        const timestamps = orders.map((o) => new Date(o.created_at).getTime());
+        earliestDate = new Date(Math.min(...timestamps));
+        latestDate = new Date(Math.max(...timestamps));
+      }
+
+      const isSingleDay =
+        earliestDate.toDateString() === latestDate.toDateString();
+
+      if (isSingleDay) {
+        const targetDateStr = toISODate(earliestDate);
+        const slots = [
+          { label: "8 AM", hour: 8, volume: 0 },
+          { label: "10 AM", hour: 10, volume: 0 },
+          { label: "12 PM", hour: 12, volume: 0 },
+          { label: "2 PM", hour: 14, volume: 0 },
+          { label: "4 PM", hour: 16, volume: 0 },
+          { label: "6 PM", hour: 18, volume: 0 },
+          { label: "8 PM", hour: 20, volume: 0 }
+        ];
+
+        orders.forEach((order) => {
+          if (order.status === "cancelled") return;
+          const orderDate = new Date(order.created_at);
+          if (toISODate(orderDate) !== targetDateStr) return;
+
+          const orderHour = orderDate.getHours();
+          let targetSlot = slots[0];
+          for (const slot of slots) {
+            if (orderHour >= slot.hour - 1) targetSlot = slot;
+          }
+          targetSlot.volume += getOrderGallons(order);
+        });
+
+        return {
+          badge: "Hourly Volume",
+          categories: slots.map((s) => s.label),
+          series: [
+            {
+              name: "Gallons",
+              data: slots.map((s) => Math.round(s.volume * 10) / 10)
+            }
+          ],
+          peakSlot: slots.reduce(
+            (max, cur) => (cur.volume > max.volume ? cur : max),
+            slots[0]
+          )
+        };
+      }
+
+      const diffDays = Math.ceil(
+        (latestDate.getTime() - earliestDate.getTime()) / (1000 * 60 * 60 * 24)
+      );
+      const useMonths = diffDays > 60;
+
+      const buckets: { label: string; key: string; volume: number }[] = [];
+      const iterDate = new Date(earliestDate);
+
+      if (useMonths) {
+        iterDate.setDate(1);
+        const endMonth = new Date(
+          latestDate.getFullYear(),
+          latestDate.getMonth(),
+          1
+        );
+        while (iterDate <= endMonth) {
+          const key = `${iterDate.getFullYear()}-${String(iterDate.getMonth() + 1).padStart(2, "0")}`;
+          const label = new Intl.DateTimeFormat("en-PH", {
+            month: "short",
+            year: "numeric"
+          }).format(iterDate);
+          buckets.push({ label, key, volume: 0 });
+          iterDate.setMonth(iterDate.getMonth() + 1);
+        }
+      } else {
+        iterDate.setHours(0, 0, 0, 0);
+        const endDate = new Date(latestDate);
+        endDate.setHours(0, 0, 0, 0);
+        while (iterDate <= endDate) {
+          const key = toISODate(iterDate);
+          const label = new Intl.DateTimeFormat("en-PH", {
+            month: "short",
+            day: "numeric"
+          }).format(iterDate);
+          buckets.push({ label, key, volume: 0 });
+          iterDate.setDate(iterDate.getDate() + 1);
+        }
+      }
+
+      orders.forEach((order) => {
+        if (order.status === "cancelled") return;
+        const d = new Date(order.created_at);
+        const key = useMonths
+          ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`
+          : toISODate(d);
+
+        const match = buckets.find((b) => b.key === key);
+        if (match) match.volume += getOrderGallons(order);
+      });
+
+      return {
+        badge: useMonths ? "Monthly Volume" : "Daily Volume",
+        categories: buckets.map((b) => b.label),
+        series: [
+          {
+            name: "Gallons",
+            data: buckets.map((b) => Math.round(b.volume * 10) / 10)
+          }
+        ],
+        peakSlot: buckets.reduce(
+          (max, cur) => (cur.volume > (max?.volume ?? 0) ? cur : max),
+          buckets[0] ?? { label: "N/A", volume: 0 }
+        )
+      };
+    }
+
     // Default: 7 or 30 days daily intervals
     const dayCount = dateFilter === "30days" ? 30 : 7;
     const days: { label: string; dateStr: string; volume: number }[] = [];
@@ -155,7 +330,7 @@ export default function WaterDispensedChart({
         days[0]
       )
     };
-  }, [orders, dateFilter]);
+  }, [orders, dateFilter, customRange]);
 
   // Volume metrics & distribution calculations
   const totalGallons = metrics.totalGallons;
@@ -203,7 +378,7 @@ export default function WaterDispensedChart({
             )}
           </div>
 
-          <p className="text-[11px] text-neutral-400">
+          <p className="text-[11px] text-sky-400">
             Total volume & flow velocity
           </p>
         </div>
@@ -237,6 +412,7 @@ export default function WaterDispensedChart({
           <Chart
             type="area"
             height="100%"
+            width="100%"
             series={chartData.series}
             options={{
               chart: { toolbar: { show: false }, fontFamily: "inherit" },
@@ -258,8 +434,15 @@ export default function WaterDispensedChart({
                 yaxis: { lines: { show: true } }
               },
               xaxis: {
+                type: "category",
                 categories: chartData.categories,
-                labels: { style: { colors: "#94a3b8", fontSize: "10px" } },
+                tickPlacement: "on",
+                tickAmount: chartData.categories.length > 12 ? 10 : undefined,
+                labels: {
+                  style: { colors: "#94a3b8", fontSize: "10px" },
+                  rotate: 0,
+                  hideOverlappingLabels: true
+                },
                 axisBorder: { show: false },
                 axisTicks: { show: false }
               },

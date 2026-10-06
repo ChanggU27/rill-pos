@@ -362,6 +362,7 @@ export default function OrdersLedger({ initialOrders }: OrdersLedgerProps) {
             <RevenueComparisonChart
               orders={orders}
               dateFilter={dateFilter}
+              customRange={customRange}
               metrics={metrics}
               previousMetrics={previousMetrics}
             />
@@ -376,6 +377,7 @@ export default function OrdersLedger({ initialOrders }: OrdersLedgerProps) {
             <WaterDispensedChart
               orders={orders}
               dateFilter={dateFilter}
+              customRange={customRange}
               metrics={metrics}
               previousMetrics={previousMetrics}
             />

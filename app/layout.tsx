@@ -5,11 +5,11 @@ const inter = Inter({
   subsets: ["latin"],
   variable: "--font-inter",
   fallback: ["sans-serif"],
-  display: "swap",
+  display: "swap"
 });
 
 export default function RootLayout({
-  children,
+  children
 }: {
   children: React.ReactNode;
 }) {

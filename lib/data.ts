@@ -1,10 +1,12 @@
 import pool from "./db";
-import type {
+import {
   Customer,
   Order,
   PosMetrics,
   CustomerWithStats,
-  DailyRevenueStat
+  DailyRevenueStat,
+  StationPricing,
+  PRICING
 } from "./definitions";
 
 import type { InventoryItem, InventoryLog } from "./definitions";
@@ -47,9 +49,25 @@ export async function ensureInventorySchema(): Promise<void> {
           notes TEXT,
           created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
         );
+
+        CREATE TABLE IF NOT EXISTS station_pricing(
+          id VARCHAR(50) PRIMARY KEY,
+          price NUMERIC(10, 2) NOT NULL,
+          updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+        );
+
+        INSERT INTO station_pricing (id, price)
+        VALUES
+                  ('refill', 35),
+          ('round_container', 150),
+          ('slim_container', 150),
+          ('bottled_500ml', 10),
+          ('bottled_1l', 15)
+        ON CONFLICT (id) DO NOTHING;
+         
         CREATE INDEX IF NOT EXISTS idx_inventory_logs_created_at ON inventory_logs(created_at DESC);
         CREATE INDEX IF NOT EXISTS idx_inventory_logs_item ON inventory_logs(item_id, created_at DESC);
-          `);
+        `);
       } catch (error) {
         console.error("Database Error [ensureInventorySchema]:", error);
         schemaPromise = null;
@@ -355,5 +373,36 @@ export async function fetchInventoryLogs(
       totalPages: 1,
       currentPage: 1
     };
+  }
+}
+
+export async function fetchStationPricing(): Promise<StationPricing> {
+  const fallback: StationPricing = {
+    refill: PRICING.refill,
+    round_container: PRICING.containers.round,
+    slim_container: PRICING.containers.slim,
+    bottled_500ml: PRICING.bottledWater.size500ml,
+    bottled_1l: PRICING.bottledWater.size1L
+  };
+
+  try {
+    await ensureInventorySchema();
+    const { rows } = await pool.query<{ id: string; price: string }>(
+      "SELECT id, price FROM station_pricing;"
+    );
+
+    const priceMap = new Map(rows.map((r) => [r.id, Number(r.price)]));
+
+    return {
+      refill: priceMap.get("refill") ?? fallback.refill,
+      round_container:
+        priceMap.get("round_container") ?? fallback.round_container,
+      slim_container: priceMap.get("slim_container") ?? fallback.slim_container,
+      bottled_500ml: priceMap.get("bottled_500ml") ?? fallback.bottled_500ml,
+      bottled_1l: priceMap.get("bottled_1l") ?? fallback.bottled_1l
+    };
+  } catch (error) {
+    console.error("Database Error [fetchStationPricing]:", error);
+    return fallback;
   }
 }

@@ -34,7 +34,7 @@ function LoginContent() {
 
       // open redirect attack safety
       router.push(
-        next?.startsWith("/") && !next.startsWith("//") ? next : "/dashboard",
+        next?.startsWith("/") && !next.startsWith("//") ? next : "/dashboard"
       );
     } catch {
       setError("Something went wrong. Please try again.");

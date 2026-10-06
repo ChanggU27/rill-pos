@@ -15,7 +15,7 @@ export function generateLedgerPDF(orders: Order[], reportTitle: string) {
   doc.setFont("helvetica", "bold");
   doc.setFontSize(22);
   doc.setTextColor(15, 23, 42); // Slate 900
-  doc.text("RILL WATER STATION", 14, 22);
+  doc.text("RILL POS", 14, 22);
 
   doc.setFont("helvetica", "normal");
   doc.setFontSize(10);
@@ -30,11 +30,11 @@ export function generateLedgerPDF(orders: Order[], reportTitle: string) {
     "Generated: " +
       new Date().toLocaleString("en-PH", {
         dateStyle: "medium",
-        timeStyle: "short",
+        timeStyle: "short"
       }),
     pageWidth - 14,
     28,
-    { align: "right" },
+    { align: "right" }
   );
 
   // Divider Line
@@ -109,8 +109,8 @@ export function generateLedgerPDF(orders: Order[], reportTitle: string) {
       [
         formatCurrency(grossRevenue),
         `${formatNumber(totalGallons)} Gal`,
-        formatNumber(totalOrders),
-      ],
+        formatNumber(totalOrders)
+      ]
     ],
     theme: "grid",
     headStyles: {
@@ -118,15 +118,15 @@ export function generateLedgerPDF(orders: Order[], reportTitle: string) {
       textColor: [100, 116, 139],
       halign: "center",
       fontSize: 9,
-      fontStyle: "bold",
+      fontStyle: "bold"
     },
     bodyStyles: {
       halign: "center",
       fontSize: 14,
       fontStyle: "bold",
       textColor: [15, 23, 42],
-      cellPadding: 8,
-    },
+      cellPadding: 8
+    }
   });
 
   // --- 4. FINANCIAL STATEMENT TABLE ---
@@ -144,7 +144,7 @@ export function generateLedgerPDF(orders: Order[], reportTitle: string) {
       [
         "Revenue",
         "Water Refills (Round & Slim)",
-        formatCurrency(refillRevenue),
+        formatCurrency(refillRevenue)
       ],
       ["", "New Containers", formatCurrency(containerRevenue)],
       ["Total Gross Revenue", "", formatCurrency(grossRevenue)],
@@ -152,26 +152,26 @@ export function generateLedgerPDF(orders: Order[], reportTitle: string) {
       [
         "Payments Received",
         `Cash (${cashOrdersCount})`,
-        formatCurrency(cashRevenue),
+        formatCurrency(cashRevenue)
       ],
       ["", `Online (${onlineOrdersCount})`, formatCurrency(onlineRevenue)],
 
       [
         "Accounts Receivable",
         "Unpaid Orders",
-        formatCurrency(unpaidReceivables),
-      ],
+        formatCurrency(unpaidReceivables)
+      ]
     ],
     theme: "grid",
     headStyles: {
       fillColor: [15, 23, 42],
       textColor: [255, 255, 255],
-      fontStyle: "bold",
+      fontStyle: "bold"
     }, // Slate 900
     styles: { fontSize: 10, cellPadding: 5, textColor: [51, 65, 85] },
     columnStyles: {
       0: { fontStyle: "bold", cellWidth: 50 },
-      2: { halign: "right", fontStyle: "bold", cellWidth: 40 },
+      2: { halign: "right", fontStyle: "bold", cellWidth: 40 }
     },
     willDrawCell: (data) => {
       // Highlight the "Total Gross Revenue" row
@@ -182,11 +182,11 @@ export function generateLedgerPDF(orders: Order[], reportTitle: string) {
           data.cell.y,
           data.cell.width,
           data.cell.height,
-          "F",
+          "F"
         );
         doc.setTextColor(15, 23, 42);
       }
-    },
+    }
   });
 
   // --- 5. OPERATIONS & INVENTORY MATRIX ---
@@ -200,35 +200,35 @@ export function generateLedgerPDF(orders: Order[], reportTitle: string) {
   autoTable(doc, {
     startY: currentY + 4,
     head: [
-      ["Product Category", "Round (5 Gal)", "Slim (5 Gal)", "Total Units"],
+      ["Product Category", "Round (5 Gal)", "Slim (5 Gal)", "Total Units"]
     ],
     body: [
       [
         "Water Refills",
         formatNumber(roundRefills),
         formatNumber(slimRefills),
-        formatNumber(totalRefills),
+        formatNumber(totalRefills)
       ],
       [
         "New Containers Sold",
         formatNumber(newRound),
         formatNumber(newSlim),
-        formatNumber(totalNewContainers),
-      ],
+        formatNumber(totalNewContainers)
+      ]
     ],
     theme: "grid",
     headStyles: {
       fillColor: [15, 118, 110],
       textColor: [255, 255, 255],
-      fontStyle: "bold",
+      fontStyle: "bold"
     }, // Teal 700
     styles: { fontSize: 10, cellPadding: 5, textColor: [51, 65, 85] },
     columnStyles: {
       0: { fontStyle: "bold" },
       1: { halign: "center" },
       2: { halign: "center" },
-      3: { halign: "center", fontStyle: "bold", textColor: [15, 23, 42] },
-    },
+      3: { halign: "center", fontStyle: "bold", textColor: [15, 23, 42] }
+    }
   });
 
   // 6. Download the file

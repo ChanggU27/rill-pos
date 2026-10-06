@@ -7,6 +7,7 @@ import type { ActionResult } from "../definitions";
 import z from "zod";
 import { revalidateDashboard, verifyAdminPin } from "./utils";
 import type { PoolClient } from "@neondatabase/serverless";
+import { fetchStationPricing } from "../data";
 
 interface RetailQuantities {
   roundQty?: number;
@@ -410,7 +411,8 @@ export async function createOrder(
   const input = parseResult.data;
 
   // Re-calculate total price on server to guarantee pricing integrity
-  const totalAmount = calculateOrderTotal(input);
+  const pricing = await fetchStationPricing();
+  const totalAmount = calculateOrderTotal(input, pricing);
 
   const orderType = "delivery";
   const waterType = "mineral";
