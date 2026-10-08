@@ -8,6 +8,19 @@ import { loginUser } from "@/lib/actions";
 
 import { Droplets } from "lucide-react";
 
+function safeRedirect(next: string | null): string {
+  if (!next) return "/dashboard";
+  try {
+    const url = new URL(next, window.location.origin);
+    const isSafePath =
+      url.origin === window.location.origin &&
+      (url.pathname === "/dashboard" || url.pathname.startsWith("/dashboard"));
+    return isSafePath ? `${url.pathname}${url.search}` : "/dashboard";
+  } catch {
+    return "/dashboard";
+  }
+}
+
 function LoginContent() {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
@@ -19,10 +32,13 @@ function LoginContent() {
   const searchParams = useSearchParams();
   const next = searchParams.get("next");
 
+
+
   const handleSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
     e.preventDefault();
     setError(null);
     setIsPending(true);
+
 
     try {
       const result = await loginUser({ username, password, rememberMe });
@@ -32,10 +48,7 @@ function LoginContent() {
         return;
       }
 
-      // open redirect attack safety
-      router.push(
-        next?.startsWith("/") && !next.startsWith("//") ? next : "/dashboard"
-      );
+      router.push(safeRedirect(next));
     } catch {
       setError("Something went wrong. Please try again.");
     } finally {

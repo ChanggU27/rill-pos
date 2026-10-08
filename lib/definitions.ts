@@ -109,6 +109,7 @@ export type Customer = {
   name: string;
   phone: string;
   address: string;
+  is_active?: boolean;
   created_at: string;
 };
 
@@ -205,25 +206,19 @@ export type PosMetrics = {
   totalRetailSold: number;
 };
 
+const Qty = z.coerce.number().int("Quantity must be a whole number").min(0, "Must be 0 or greater.").max(500, "Quantity cannot exceed 500 units.")
+
 // Coerces stringified numeric inputs from FormData or JSON payloads into non-negative integers.
 export const CreateOrderSchema = z
   .object({
-    customerId: z.string().trim().min(1, "Please select a customer."),
+    customerId: z.string().trim().min(1, "Please select a customer.").max(100),
     waterType: z.literal("mineral").default("mineral"),
-    roundRefillQty: z.coerce.number().int().min(0, "Must be 0 or greater"),
-    slimRefillQty: z.coerce.number().int().min(0, "Must be 0 or greater"),
-    newRoundQty: z.coerce.number().int().min(0, "Must be 0 or greater"),
-    newSlimQty: z.coerce.number().int().min(0, "Must be 0 or greater"),
-    bottled500mlQty: z.coerce
-      .number()
-      .int()
-      .min(0, "Must be 0 or greater")
-      .default(0),
-    bottled1LQty: z.coerce
-      .number()
-      .int()
-      .min(0, "Must be 0 or greater")
-      .default(0),
+    roundRefillQty: Qty,
+    slimRefillQty: Qty,
+    newRoundQty: Qty,
+    newSlimQty: Qty,
+    bottled500mlQty: Qty.default(0),
+    bottled1LQty: Qty.default(0),
 
     paymentMethod: z.enum(["cash", "online"]),
     paymentStatus: z.enum(["paid", "unpaid"])
@@ -237,16 +232,27 @@ export const CreateOrderSchema = z
       (data.bottled500mlQty || 0) > 0 ||
       (data.bottled1LQty || 0) > 0,
     {
-      message: "At least one gallon refill or new container must be ordered.",
+      message: "At least one gallon refill, new container, or bottled water must be ordered.",
       path: ["roundRefillQty"]
     }
   );
 
 // Backwards-compatible alias for existing imports
 export const OrderFormSchema = CreateOrderSchema;
-
 export const CustomerSchema = z.object({
-  name: z.string().trim().min(1, "Customer name is required."),
-  phone: z.string().trim().min(7, "A valid phone number is required."),
-  address: z.string().trim().min(3, "A delivery address is required.")
+  name: z
+    .string()
+    .trim()
+    .min(1, "Customer name is required.")
+    .max(120, "Customer name cannot exceed 120 characters."),
+  phone: z
+    .string()
+    .trim()
+    .regex(/^\+?[0-9\s-]{7,25}$/, "A valid phone number is required."),
+  address: z
+    .string()
+    .trim()
+    .min(3, "A delivery address is required.")
+    .max(300, "Delivery address cannot exceed 300 characters.")
 });
+

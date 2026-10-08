@@ -62,7 +62,6 @@ export default function WaterDispensedChart({
         if (order.status === "cancelled") return;
         const orderDate = new Date(order.created_at);
         if (toISODate(orderDate) !== targetDateStr) return;
-
         const orderHour = orderDate.getHours();
         let targetSlot = slots[0];
         for (const slot of slots) {
@@ -101,7 +100,7 @@ export default function WaterDispensedChart({
         if (order.status === "cancelled") return;
         const d = new Date(order.created_at);
         if (d.getFullYear() === now.getFullYear()) {
-          const match = months.find((m) => m.monthIndex === d.getMonth());
+          const match = months[d.getMonth()];
           if (match) match.volume += getOrderGallons(order);
         }
       });
@@ -179,9 +178,15 @@ export default function WaterDispensedChart({
         earliestDate = new Date(customRange.from);
         latestDate = new Date(customRange.to || customRange.from);
       } else if (orders.length > 0) {
-        const timestamps = orders.map((o) => new Date(o.created_at).getTime());
-        earliestDate = new Date(Math.min(...timestamps));
-        latestDate = new Date(Math.max(...timestamps));
+        let minTime = Infinity;
+        let maxTime = -Infinity;
+        for (let i = 0; i < orders.length; i++) {
+          const t = new Date(orders[i].created_at).getTime();
+          if (t < minTime) minTime = t;
+          if (t > maxTime) maxTime = t;
+        }
+        earliestDate = minTime === Infinity ? new Date() : new Date(minTime);
+        latestDate = maxTime === -Infinity ? new Date() : new Date(maxTime);
       }
 
       const isSingleDay =
@@ -267,6 +272,8 @@ export default function WaterDispensedChart({
         }
       }
 
+      const bucketMap = new Map(buckets.map((b) => [b.key, b]));
+
       orders.forEach((order) => {
         if (order.status === "cancelled") return;
         const d = new Date(order.created_at);
@@ -274,7 +281,7 @@ export default function WaterDispensedChart({
           ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`
           : toISODate(d);
 
-        const match = buckets.find((b) => b.key === key);
+        const match = bucketMap.get(key);
         if (match) match.volume += getOrderGallons(order);
       });
 
@@ -309,10 +316,12 @@ export default function WaterDispensedChart({
       days.push({ label, dateStr: toISODate(curDate), volume: 0 });
     }
 
+    const dayMap = new Map(days.map((d) => [d.dateStr, d]));
+
     orders.forEach((order) => {
       if (order.status === "cancelled") return;
       const orderDateStr = toISODate(new Date(order.created_at));
-      const match = days.find((d) => d.dateStr === orderDateStr);
+      const match = dayMap.get(orderDateStr);
       if (match) match.volume += getOrderGallons(order);
     });
 
@@ -346,7 +355,7 @@ export default function WaterDispensedChart({
       ((Number(metrics.bottled500mlSold) * 0.5 +
         Number(metrics.bottled1LSold) * 1.0) /
         3.78541) *
-        10
+      10
     ) / 10;
 
   const hasVolume = totalGallons > 0;
@@ -418,6 +427,11 @@ export default function WaterDispensedChart({
               chart: { toolbar: { show: false }, fontFamily: "inherit" },
               colors: ["#0284c7"],
               stroke: { curve: "smooth", width: 2.5 },
+              dataLabels: { enabled: false },
+              markers: {
+                size: chartData.categories.length === 1 ? 4 : 0,
+                hover: { size: 5 }
+              },
               fill: {
                 type: "gradient",
                 gradient: {
@@ -437,23 +451,48 @@ export default function WaterDispensedChart({
                 type: "category",
                 categories: chartData.categories,
                 tickPlacement: "on",
-                tickAmount: chartData.categories.length > 12 ? 10 : undefined,
+                tickAmount:
+                  dateFilter === "all"
+                    ? 5
+                    : chartData.categories.length > 12
+                    ? 6
+                    : undefined,
                 labels: {
                   style: { colors: "#94a3b8", fontSize: "10px" },
                   rotate: 0,
-                  hideOverlappingLabels: true
+                  hideOverlappingLabels: true,
+                  formatter: (val: string) => {
+                    if (typeof val === "string" && / 20\d{2}$/.test(val)) {
+                      return val.replace(/ 20(\d{2})$/, " '$1");
+                    }
+                    return val;
+                  }
                 },
                 axisBorder: { show: false },
                 axisTicks: { show: false }
               },
               yaxis: {
                 labels: {
-                  formatter: (val: number) => `${Math.round(val)}g`,
+                  formatter: (val: number) => `${Math.round(val)} gal`,
                   style: { colors: "#94a3b8", fontSize: "10px" }
                 }
               },
+              responsive: [
+                {
+                  breakpoint: 640,
+                  options: {
+                    xaxis: {
+                      labels: {
+                        show: false
+                      }
+                    }
+                  }
+                }
+              ],
               tooltip: {
                 theme: "dark",
+                followCursor: true,
+                fixed: { enabled: false },
                 y: {
                   formatter: (val: number) =>
                     `${val.toLocaleString()} gal (~${Math.round(
@@ -490,9 +529,8 @@ export default function WaterDispensedChart({
           </div>
           <div className="w-full h-1.5 bg-neutral-100 rounded-full overflow-hidden">
             <div
-              className={`h-full bg-[#5B85AA] rounded-full transition-all duration-300 ${
-                slimPct <= 0 ? "opacity-0" : ""
-              }`}
+              className={`h-full bg-[#5B85AA] rounded-full transition-all duration-300 ${slimPct <= 0 ? "opacity-0" : ""
+                }`}
               style={{ width: `${Math.min(slimPct, 100)}%` }}
             />
           </div>
@@ -514,9 +552,8 @@ export default function WaterDispensedChart({
           </div>
           <div className="w-full h-1.5 bg-neutral-100 rounded-full overflow-hidden">
             <div
-              className={`h-full bg-[#414770] rounded-full transition-all duration-300 ${
-                roundPct <= 0 ? "opacity-0" : ""
-              }`}
+              className={`h-full bg-[#414770] rounded-full transition-all duration-300 ${roundPct <= 0 ? "opacity-0" : ""
+                }`}
               style={{ width: `${Math.min(roundPct, 100)}%` }}
             />
           </div>
@@ -538,9 +575,8 @@ export default function WaterDispensedChart({
           </div>
           <div className="w-full h-1.5 bg-neutral-100 rounded-full overflow-hidden">
             <div
-              className={`h-full bg-[#D88373] rounded-full transition-all duration-300 ${
-                bottlePct <= 0 ? "opacity-0" : ""
-              }`}
+              className={`h-full bg-[#D88373] rounded-full transition-all duration-300 ${bottlePct <= 0 ? "opacity-0" : ""
+                }`}
               style={{ width: `${Math.min(bottlePct, 100)}%` }}
             />
           </div>

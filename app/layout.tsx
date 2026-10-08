@@ -1,4 +1,5 @@
 import "@/app/globals.css";
+import { Metadata } from "next";
 import { Inter } from "next/font/google";
 
 const inter = Inter({
@@ -7,6 +8,15 @@ const inter = Inter({
   fallback: ["sans-serif"],
   display: "swap"
 });
+
+export const metadata: Metadata = {
+  title: {
+    template: "%s | RILL POS",
+    default: "RILL POS | Water Refilling Station Management System",
+  },
+  description:
+    "Point of Sale, Sales Analytics, and Inventory Management for Water Refilling Stations",
+};
 
 export default function RootLayout({
   children

@@ -188,12 +188,12 @@ export default function OrderDetailsModal({
             </span>
           </div>
         </div>
-        <DialogFooter>
+        <DialogFooter className="mt-2">
           <Button
             type="button"
             variant="outline"
             onClick={onClose}
-            className="w-full sm:w-auto text-xs"
+            className="text-xs"
           >
             Close
           </Button>

@@ -1,24 +1,34 @@
 "use client";
 import dynamic from "next/dynamic";
-import type { LedgerMetrics } from "./orders-ledger-view";
+import type { DateFilter, LedgerMetrics } from "./orders-ledger-view";
+import { TrendBadge } from "./ledger/trend-badge";
 
 const Chart = dynamic(() => import("react-apexcharts"), { ssr: false });
 
 interface ContainerPieProps {
   metrics: LedgerMetrics;
+  dateFilter: DateFilter
 }
 
-export default function ContainerPie({ metrics }: ContainerPieProps) {
+export default function ContainerPie({ metrics, dateFilter }: ContainerPieProps) {
   const totalRefills = metrics.slimRefills + metrics.roundRefills;
 
   return (
     <div className="bg-white p-5 rounded-lg border border-neutral-200 shadow-xs flex flex-col justify-between">
       {/* Right: Container Distribution Donut (Slim vs Round) */}
       <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
-        <div>
-          <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-900">
-            Container Breakdown
-          </h2>
+        <div className="flex flex-col">
+          <div className="flex gap-2 items-center">
+            <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-900">
+              Container Breakdown
+            </h2>
+            {dateFilter !== "all" && (
+              <TrendBadge
+                current={metrics.slimRefills}
+                previous={metrics.roundRefills}
+              />
+            )}
+          </div>
           <p className="text-[11px] text-sky-400 mt-0.5">
             Slim faucet vs Round dispenser volume
           </p>

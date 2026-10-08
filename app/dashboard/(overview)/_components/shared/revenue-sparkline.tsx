@@ -21,7 +21,7 @@ export default function RevenueSparkline({
       ? data.map((d) => d.revenue)
       : data.map((d) => d.gallons);
 
-  const color = type === "revenue" ? "#16a34a" : "#2563eb";
+  const color = type === "revenue" ? "#16a34a" : "#0284c7";
 
   const options: ApexOptions = {
     chart: {

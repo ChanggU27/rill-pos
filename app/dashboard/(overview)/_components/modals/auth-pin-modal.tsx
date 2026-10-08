@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useState } from "react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -118,30 +119,36 @@ export function AuthPinModal({
             )}
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0">
+          <DialogFooter className="gap-2 sm:gap-0 mt-2">
             <Button
               type="button"
               variant="outline"
               onClick={handleClose}
               disabled={isPending}
-              className="mr-1"
+              className="mr-1 text-xs"
             >
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={isPending || pin.length < 4}
-              className={
+              className={cn(
+                "text-white text-xs font-semibold",
                 action === "cancel"
-                  ? "bg-red-600 hover:bg-red-700 text-white font-semibold"
-                  : "bg-neutral-900 hover:bg-neutral-600 text-white font-semibold"
-              }
+                  ? "bg-red-600 hover:bg-red-700"
+                  : "bg-neutral-900 hover:bg-neutral-700"
+              )}
             >
-              {isPending
-                ? "Verifying..."
-                : action === "cancel"
-                  ? "Confirm Cancellation"
-                  : "Confirm & Revert"}
+              {isPending ? (
+                <span className="flex items-center gap-1.5">
+                  <Loader2 className="size-3.5 animate-spin" />
+                  Verifying...
+                </span>
+              ) : action === "cancel" ? (
+                "Confirm Cancellation"
+              ) : (
+                "Confirm & Revert"
+              )}
             </Button>
           </DialogFooter>
         </form>

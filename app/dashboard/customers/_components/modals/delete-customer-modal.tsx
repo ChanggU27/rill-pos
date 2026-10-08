@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useState } from "react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -103,8 +104,7 @@ export default function DeleteCustomerModal({
           <div className="rounded-lg bg-red-50/70 border border-red-200/80 p-3 text-xs text-red-800 leading-relaxed">
             You are about to delete{" "}
             <span className="font-bold text-red-950">{customer.name}</span>.
-            Their account and lifetime order records will be permanently
-            removed.
+            Their profile will be archived and removed from active customer and POS directories while preserving past sales and financial ledger history.
           </div>
 
           <div className="space-y-1.5">
@@ -125,7 +125,7 @@ export default function DeleteCustomerModal({
               className={cn(
                 "h-10 w-full rounded-lg border border-neutral-300 text-center tracking-[0.5em] text-lg font-bold transition-colors focus:outline-none focus:border-neutral-900 focus:ring-2 focus:ring-neutral-900/10",
                 error &&
-                  "border-red-500 focus:border-red-500 focus:ring-red-500/20",
+                "border-red-500 focus:border-red-500 focus:ring-red-500/20",
                 isShaking && "animate-shake",
               )}
             />
@@ -137,21 +137,29 @@ export default function DeleteCustomerModal({
             )}
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0 pt-1">
+          <DialogFooter className="gap-2 sm:gap-0 mt-2">
             <Button
               type="button"
               variant="outline"
               onClick={handleClose}
               disabled={isPending}
+              className="mr-1 text-xs"
             >
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={isPending || pin.length < 4}
-              className="bg-red-600 hover:bg-red-700 text-white font-semibold"
+              className="bg-red-600 hover:bg-red-700 text-white text-xs font-semibold"
             >
-              {isPending ? "Verifying..." : "Confirm & Delete"}
+              {isPending ? (
+                <span className="flex items-center gap-1.5">
+                  <Loader2 className="size-3.5 animate-spin" />
+                  Verifying...
+                </span>
+              ) : (
+                "Confirm & Delete"
+              )}
             </Button>
           </DialogFooter>
         </form>

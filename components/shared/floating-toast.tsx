@@ -1,8 +1,8 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useRef } from "react";
 import {
-  CheckCircleIcon,
+  CheckIcon,
   ExclamationCircleIcon,
   XMarkIcon
 } from "@heroicons/react/24/outline";
@@ -12,7 +12,7 @@ export interface FloatingToastProps {
   type?: "success" | "error";
   title?: string;
   onDismiss: () => void;
-  duration?: number; // Auto-dismiss time in ms (default: 4000, 0 to disable)
+  duration?: number; // Auto-dismiss time in ms (default: 3000, 0 to disable)
 }
 
 export function FloatingToast({
@@ -20,76 +20,89 @@ export function FloatingToast({
   type = "success",
   title,
   onDismiss,
-  duration = 4000
+  duration = 2000
 }: FloatingToastProps) {
-  // Built-in auto-dismiss timer
+  const onDismissRef = useRef(onDismiss);
+
+  useEffect(() => {
+    onDismissRef.current = onDismiss;
+  }, [onDismiss]);
+
+  // Exact auto-dismiss timer: does not reset when parent re-renders
   useEffect(() => {
     if (!message || duration <= 0) return;
     const timer = setTimeout(() => {
-      onDismiss();
+      onDismissRef.current();
     }, duration);
     return () => clearTimeout(timer);
-  }, [message, duration, onDismiss]);
+  }, [message, duration]);
 
   if (!message) return null;
 
   const isSuccess = type === "success";
-  const defaultTitle = isSuccess
-    ? "Action Completed Successfully"
-    : "Action Failed";
-  const displayTitle = title || defaultTitle;
 
   return (
     <div
-      className={`fixed top-6 left-1/2 -translate-x-1/2 z-50 flex items-center justify-between gap-3 rounded-xl px-5 py-3 shadow-xl transition-all animate-in fade-in slide-in-from-top-4 duration-300 max-w-md w-[90vw] sm:w-auto min-w-[320px] border ${
-        isSuccess
-          ? "bg-emerald-50 border-emerald-300 text-emerald-950 shadow-emerald-950/10"
-          : "bg-rose-50 border-rose-300 text-rose-950 shadow-rose-950/10"
-      }`}
+      key={message}
+      role="status"
+      aria-live="polite"
+      className="fixed top-14 sm:top-6 left-1/2 -translate-x-1/2 z-[100] rounded-xl bg-white border border-neutral-200/90 shadow-xl shadow-neutral-950/10 animate-in fade-in slide-in-from-top-3 duration-200 w-[calc(100vw-1.5rem)] sm:w-auto sm:min-w-[340px] max-w-md overflow-hidden"
     >
-      <div className="flex items-center gap-3">
-        <div
-          className={`flex h-8 w-8 items-center justify-center rounded-full border shrink-0 ${
-            isSuccess
-              ? "bg-emerald-100 border-emerald-200 text-emerald-700"
-              : "bg-rose-100 border-rose-200 text-rose-700"
+      {/* Left Accent Status Strip */}
+      <div
+        className={`absolute left-0 top-0 bottom-0 w-1 ${isSuccess ? "bg-emerald-600" : "bg-rose-500"
           }`}
+      />
+
+      {/* Main Toast Body */}
+      <div className="flex items-start justify-between gap-3 pl-4 pr-3 pt-3 pb-3">
+        <div className="flex items-start gap-2.5 min-w-0 flex-1">
+          <div
+            className={`mt-0.5 flex h-5 w-5 shrink-0 items-center justify-center rounded-md ${isSuccess
+              ? "bg-emerald-50 text-emerald-600"
+              : "bg-rose-50 text-rose-600"
+              }`}
+          >
+            {isSuccess ? (
+              <CheckIcon className="h-3.5 w-3.5 stroke-[2.5]" />
+            ) : (
+              <ExclamationCircleIcon className="h-3.5 w-3.5 stroke-[2]" />
+            )}
+          </div>
+          <div className="min-w-0 space-y-0.5">
+            <p className="text-xs font-semibold text-neutral-900 leading-tight">
+              {title || (isSuccess ? "Success" : "Error")}
+            </p>
+            <p className="text-xs text-neutral-600 font-normal leading-relaxed break-words">
+              {message}
+            </p>
+          </div>
+        </div>
+
+        <button
+          type="button"
+          onClick={onDismiss}
+          className="text-neutral-400 hover:text-neutral-700 hover:bg-neutral-100 p-1 rounded-md transition-colors cursor-pointer shrink-0 ml-1.5"
+          aria-label="Dismiss notification"
         >
-          {isSuccess ? (
-            <CheckCircleIcon className="h-5 w-5" />
-          ) : (
-            <ExclamationCircleIcon className="h-5 w-5" />
-          )}
-        </div>
-        <div>
-          <p
-            className={`text-xs font-bold ${
-              isSuccess ? "text-emerald-950" : "text-rose-950"
-            }`}
-          >
-            {displayTitle}
-          </p>
-          <p
-            className={`text-xs mt-0.5 ${
-              isSuccess ? "text-emerald-800" : "text-rose-800"
-            }`}
-          >
-            {message}
-          </p>
-        </div>
+          <XMarkIcon className="h-3.5 w-3.5" />
+        </button>
       </div>
-      <button
-        type="button"
-        onClick={onDismiss}
-        className={`p-1.5 rounded-lg transition-colors cursor-pointer ml-2 ${
-          isSuccess
-            ? "text-emerald-700 hover:text-emerald-950 hover:bg-emerald-100/60"
-            : "text-rose-700 hover:text-rose-950 hover:bg-rose-100/60"
-        }`}
-        aria-label="Dismiss notification"
-      >
-        <XMarkIcon className="h-4 w-4" />
-      </button>
+
+      {/* Timing Progress Bar (Left to Right, exact completion synchronization) */}
+      {duration > 0 && (
+        <div className="h-[2.5px] w-full bg-neutral-100 overflow-hidden">
+          <div
+            onAnimationEnd={() => onDismissRef.current()}
+            className={`h-full ${isSuccess ? "bg-emerald-600" : "bg-rose-500"
+              }`}
+            style={{
+              width: "0%",
+              animation: `toastProgressBar ${duration}ms linear forwards`
+            }}
+          />
+        </div>
+      )}
     </div>
   );
 }

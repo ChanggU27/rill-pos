@@ -5,8 +5,10 @@ import bcrypt from "bcryptjs";
 import { createSessionCookie, destroySessionCookie } from "../session";
 import type { ActionResult } from "../definitions";
 import z from "zod";
-import { loginRateLimiter } from "../rate-limit";
 import { revalidateDashboard } from "./utils";
+import { headers } from "next/headers";
+import { loginRateLimiter } from "../rate-limit";
+
 
 const LoginSchema = z.object({
   username: z.string().trim().min(1, "Invalid username format").toLowerCase(),
@@ -31,12 +33,20 @@ export async function loginUser(
 
   const { username, password, rememberMe } = parseResult.data;
 
-  // Rate limit by username before hitting the database or executing expensive password hashing
-  const { success: withinLimits } = await loginRateLimiter.limit(username);
+  // Login User
+  const headerList = await headers();
+  const clientIp =
+    headerList.get("x-real-ip") ||
+    headerList.get("x-forwarded-for")?.split(",")[0]?.trim() ||
+    "127.0.0.1";
+
+  // Single roundtrip compound key: protects both IP and username
+  const rateLimitKey = `${clientIp}:${username}`;
+  const { success: withinLimits } = await loginRateLimiter.limit(rateLimitKey);
   if (!withinLimits) {
     return {
       success: false,
-      error: "Too many attempts. Please try again later."
+      error: "Too many login attempts. Please wait 60 seconds.",
     };
   }
 
@@ -75,7 +85,9 @@ export async function loginUser(
       error: "Unable to sign in at this time. Please try again."
     };
   }
+
 }
+
 
 export async function logoutUser(): Promise<void> {
   await destroySessionCookie();

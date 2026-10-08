@@ -5,6 +5,7 @@ import { updateStationPrices } from "@/lib/actions";
 import { FloatingToast } from "@/components/shared/floating-toast";
 import { ArrowPathIcon, CheckIcon } from "@heroicons/react/24/outline";
 import { PRICING, type StationPricing } from "@/lib/definitions";
+import { PricingPinModal } from "./pricing-pin-modal";
 
 interface PricingItem {
   id: string;
@@ -146,24 +147,48 @@ export default function PricingTable({ initialPricing }: PricingTableProps) {
     );
   };
 
-  const handleSavePrices = () => {
-    startTransition(async () => {
-      const res = await updateStationPrices(prices);
-      if (res.success) {
-        setItems((prev) =>
-          prev.map((item) => ({
-            ...item,
-            currentPrice:
-              prices[item.id] !== ""
-                ? Number(prices[item.id])
-                : item.currentPrice
-          }))
-        );
-        setToastMessage("Station pricing rates updated successfully.");
-      } else {
-        setToastMessage(res.error || "Failed to update prices.");
-      }
+  const [isPinModalOpen, setIsPinModalOpen] = useState(false);
+
+  const changedItems = items.filter(
+    (item) => prices[item.id] !== "" && prices[item.id] !== item.currentPrice
+  );
+
+  const handleOpenPinModal = () => {
+    if (!hasChanges) return;
+    setIsPinModalOpen(true);
+  };
+
+  const handleConfirmPricesWithPin = async (pin: string) => {
+    const payloadPrices: Record<string, number> = {};
+    for (const item of items) {
+      const val = prices[item.id];
+      payloadPrices[item.id] =
+        val !== "" && typeof val === "number" ? val : item.currentPrice;
+    }
+
+    const res = await updateStationPrices({
+      pin,
+      prices: payloadPrices as Record<
+        | "refill"
+        | "round_container"
+        | "slim_container"
+        | "bottled_500ml"
+        | "bottled_1l",
+        number
+      >,
     });
+
+    if (res.success) {
+      setItems((prev) =>
+        prev.map((item) => ({
+          ...item,
+          currentPrice: payloadPrices[item.id] ?? item.currentPrice,
+        }))
+      );
+      setToastMessage("Station pricing rates updated successfully.");
+    }
+
+    return res;
   };
 
   const getItemDotColor = (id: string) => {
@@ -364,15 +389,27 @@ export default function PricingTable({ initialPricing }: PricingTableProps) {
           </button>
 
           <button
-            onClick={handleSavePrices}
+            onClick={handleOpenPinModal}
             disabled={!hasChanges || isPending}
             className="inline-flex items-center gap-1.5 px-4 py-2 bg-neutral-900 hover:bg-neutral-800 disabled:bg-neutral-300 text-white text-xs font-semibold rounded-md shadow-xs transition-colors cursor-pointer disabled:cursor-not-allowed"
           >
             <CheckIcon className="w-4 h-4" />
-            <span>{isPending ? "Saving..." : "Save Prices"}</span>
+            <span>Save Prices</span>
           </button>
         </div>
       </div>
+
+      <PricingPinModal
+        isOpen={isPinModalOpen}
+        onClose={() => setIsPinModalOpen(false)}
+        onConfirm={handleConfirmPricesWithPin}
+        changedItems={changedItems.map((item) => ({
+          name: item.name,
+          oldPrice: item.currentPrice,
+          newPrice: typeof prices[item.id] === "number" ? (prices[item.id] as number) : item.currentPrice,
+        }))}
+      />
     </div>
   );
 }
+

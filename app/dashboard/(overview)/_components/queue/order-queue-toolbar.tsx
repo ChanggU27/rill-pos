@@ -95,11 +95,10 @@ export function OrderQueueToolbar({
             <button
               type="button"
               onClick={() => onTabChange("all")}
-              className={`px-2.5 py-1 rounded-md font-medium transition-colors border flex items-center gap-1.5 cursor-pointer ${
-                activeTab === "all"
+              className={`px-2.5 py-1 rounded-md font-medium transition-colors border flex items-center gap-1.5 cursor-pointer ${activeTab === "all"
                   ? "bg-white text-neutral-900 shadow-xs border-neutral-200/80 font-semibold"
                   : "border-transparent text-neutral-500 hover:text-neutral-900"
-              }`}
+                }`}
             >
               <span>All</span>
               <span className="inline-flex items-center justify-center rounded-full text-[9px] px-1 h-3.5 min-w-[14px] font-bold bg-neutral-900 text-white">
@@ -111,11 +110,10 @@ export function OrderQueueToolbar({
             <button
               type="button"
               onClick={() => onTabChange("pending")}
-              className={`px-2.5 py-1 rounded-md font-medium transition-colors border flex items-center gap-1.5 cursor-pointer ${
-                activeTab === "pending"
+              className={`px-2.5 py-1 rounded-md font-medium transition-colors border flex items-center gap-1.5 cursor-pointer ${activeTab === "pending"
                   ? "bg-white text-neutral-900 shadow-xs border-neutral-200/80 font-semibold"
                   : "border-transparent text-neutral-500 hover:text-neutral-900"
-              }`}
+                }`}
             >
               <span>Pending</span>
               {pendingCount > 0 && (
@@ -129,11 +127,10 @@ export function OrderQueueToolbar({
             <button
               type="button"
               onClick={() => onTabChange("completed")}
-              className={`px-2.5 py-1 rounded-md font-medium transition-colors border flex items-center gap-1.5 cursor-pointer ${
-                activeTab === "completed"
+              className={`px-2.5 py-1 rounded-md font-medium transition-colors border flex items-center gap-1.5 cursor-pointer ${activeTab === "completed"
                   ? "bg-white text-neutral-900 shadow-xs border-neutral-200/80 font-semibold"
                   : "border-transparent text-neutral-500 hover:text-neutral-900"
-              }`}
+                }`}
             >
               <span>Completed</span>
               {completedCount > 0 && (

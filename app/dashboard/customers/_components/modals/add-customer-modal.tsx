@@ -2,6 +2,7 @@
 
 import * as React from "react";
 import { useState } from "react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -156,21 +157,29 @@ export default function AddCustomerModal({
             />
           </div>
 
-          <DialogFooter className="gap-2 sm:gap-0 pt-2">
+          <DialogFooter className="gap-2 sm:gap-0 mt-2">
             <Button
               type="button"
               variant="outline"
               onClick={handleClose}
               disabled={isPending}
+              className="mr-1 text-xs"
             >
               Cancel
             </Button>
             <Button
               type="submit"
               disabled={isPending}
-              className="bg-neutral-900 hover:bg-neutral-800 text-white"
+              className="bg-neutral-900 hover:bg-neutral-700 text-white text-xs font-semibold"
             >
-              {isPending ? "Saving..." : "Save Customer"}
+              {isPending ? (
+                <span className="flex items-center gap-1.5">
+                  <Loader2 className="size-3.5 animate-spin" />
+                  Saving...
+                </span>
+              ) : (
+                "Save Customer"
+              )}
             </Button>
           </DialogFooter>
         </form>

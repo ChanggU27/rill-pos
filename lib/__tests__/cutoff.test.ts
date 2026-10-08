@@ -1,6 +1,10 @@
 import { describe, it, expect, vi, beforeEach } from "vitest";
 import { fetchPosDashboardData } from "@/lib/data";
 import pool from "@/lib/db";
+vi.mock("@/lib/dal", () => ({
+  requireSession: vi.fn().mockResolvedValue({ userId: "test-user", username: "test", name: "Test User" }),
+}));
+
 
 describe("POS Daily Dashboard Metrics & Manila Cutoff", () => {
   beforeEach(() => {
@@ -59,9 +63,8 @@ describe("POS Daily Dashboard Metrics & Manila Cutoff", () => {
         ? ordersQuery![0]
         : (ordersQuery![0] as { text: string }).text;
     expect(querySql).toContain("today_orders AS");
-    expect(querySql).toContain(
-      "(created_at AT TIME ZONE 'Asia/Manila')::date = (CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Manila')::date"
-    );
+    expect(querySql).toContain("today_orders AS");
+    expect(querySql).toContain("date_trunc('day', CURRENT_TIMESTAMP AT TIME ZONE 'Asia/Manila')");
 
     // Verify parsed numeric metrics
     expect(metrics.numberOfOrders).toBe(12);

@@ -1,6 +1,7 @@
 "use client";
 
 import * as React from "react";
+import { Loader2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -118,11 +119,10 @@ export default function OrderConfirmModal({
           <div className="flex items-center justify-between text-xs">
             <span className="text-neutral-500">Payment Settlement:</span>
             <span
-              className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${
-                paymentStatus === "paid"
+              className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${paymentStatus === "paid"
                   ? "bg-green-100 text-green-800 border-green-300"
                   : "bg-amber-100 text-amber-800 border-amber-300"
-              }`}
+                }`}
             >
               {paymentStatus === "paid" ? "Paid" : "Unpaid"}
             </span>
@@ -163,7 +163,7 @@ export default function OrderConfirmModal({
           >
             {isSubmitting ? (
               <span className="flex items-center gap-1.5">
-                <span className="h-3 w-3 animate-spin rounded-full border-2 border-white border-t-transparent" />
+                <Loader2 className="size-3.5 animate-spin" />
                 Confirming...
               </span>
             ) : (

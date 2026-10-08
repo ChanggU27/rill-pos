@@ -1,6 +1,6 @@
 export default function InventoryLoading() {
   return (
-    <main className="w-full p-4 md:p-6 lg:p-6 space-y-6 animate-pulse antialiased">
+    <div className="w-full max-w-6xl mx-auto py-2 md:py-4 px-2 sm:px-4 space-y-6 animate-pulse antialiased">
       {/* 1. Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 border-b border-neutral-200 pb-4">
         <div className="h-6 w-48 bg-neutral-200 rounded" />
@@ -73,6 +73,6 @@ export default function InventoryLoading() {
           </div>
         ))}
       </div>
-    </main>
+    </div>
   );
 }

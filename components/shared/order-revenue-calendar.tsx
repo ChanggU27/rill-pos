@@ -17,17 +17,40 @@ export function OrderRevenueCalendar({
   dateRange,
   onSelectRange,
 }: OrderRevenueCalendarProps) {
-  // Aggregate revenue per YYYY-MM-DD
+  const [serverRevenueMap, setServerRevenueMap] = React.useState<Record<string, number> | null>(null);
+
+  React.useEffect(() => {
+    let isMounted = true;
+    fetch("/api/orders/daily-revenue")
+      .then((res) => (res.ok ? res.json() : null))
+      .then((data) => {
+        if (data && isMounted) {
+          setServerRevenueMap(data);
+        }
+      })
+      .catch((err) => {
+        console.error("Failed to load daily revenue map", err);
+      });
+    return () => {
+      isMounted = false;
+    };
+  }, []);
+
   const dailyRevenueMap = React.useMemo(() => {
+    if (serverRevenueMap) {
+      return serverRevenueMap;
+    }
     const map: Record<string, number> = {};
-    orders.forEach((o) => {
-      if (o.status === "cancelled") return;
+    for (let i = 0; i < orders.length; i++) {
+      const o = orders[i];
+      if (o.status === "cancelled") continue;
       const d = new Date(o.created_at);
       const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
       map[key] = (map[key] || 0) + Number(o.total_amount || 0);
-    });
+    }
     return map;
-  }, [orders]);
+  }, [orders, serverRevenueMap]);
+
 
   return (
     <Card className="w-full border-neutral-200 shadow-sm">
@@ -63,11 +86,10 @@ export function OrderRevenueCalendar({
                   {children}
                   {!modifiers.outside && (
                     <span
-                      className={`text-[9px] sm:text-[10px] font-mono leading-none tracking-tight ${
-                        modifiers.selected
-                          ? "text-neutral-400 opacity-80"
-                          : "text-neutral-500"
-                      }`}
+                      className={`text-[9px] sm:text-[10px] font-mono leading-none tracking-tight ${modifiers.selected
+                        ? "text-neutral-400 opacity-80"
+                        : "text-neutral-500"
+                        }`}
                     >
                       {revenue ? `₱${revenue.toLocaleString()}` : "—"}
                     </span>

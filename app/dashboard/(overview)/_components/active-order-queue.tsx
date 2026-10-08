@@ -30,6 +30,50 @@ export default function OrderQueue({ orders }: OrderQueueProps) {
   }));
 
   const currentDayRef = useRef(new Date().toDateString());
+  const [historicalOrders, setHistoricalOrders] = useState<Order[] | null>(null);
+  const [isLoadingHistory, setIsLoadingHistory] = useState(false);
+
+  // Fetch actual orders from the database whenever a past date is selected
+  useEffect(() => {
+    if (!dateRange?.from) {
+      setHistoricalOrders(null);
+      return;
+    }
+    const from = new Date(dateRange.from);
+    const to = new Date(dateRange.to || dateRange.from);
+    const now = new Date();
+    const isToday =
+      from.getDate() === now.getDate() &&
+      from.getMonth() === now.getMonth() &&
+      from.getFullYear() === now.getFullYear() &&
+      to.getDate() === now.getDate() &&
+      to.getMonth() === now.getMonth() &&
+      to.getFullYear() === now.getFullYear();
+
+    // If viewing today, use the live active orders queue
+    if (isToday) {
+      setHistoricalOrders(null);
+      return;
+    }
+    // Past date selected: fetch the exact orders for this date
+    setIsLoadingHistory(true);
+    const start = new Date(from);
+    start.setHours(0, 0, 0, 0);
+    const end = new Date(to);
+    end.setHours(23, 59, 59, 999);
+    fetch(`/api/orders/historical?start=${start.toISOString()}&end=${end.toISOString()}`)
+      .then((res) => (res.ok ? res.json() : []))
+      .then((data) => {
+        setHistoricalOrders(data);
+      })
+      .catch((err) => {
+        console.error("Failed to load historical queue orders", err);
+      })
+      .finally(() => {
+        setIsLoadingHistory(false);
+      });
+  }, [dateRange]);
+
 
   // Automatically reset to the new day at 12 midnight
   useEffect(() => {
@@ -52,7 +96,8 @@ export default function OrderQueue({ orders }: OrderQueueProps) {
   }, []);
 
   // 1. Filter non-cancelled orders within selected date range
-  const dateOrders = orders.filter((order) => {
+  const activeOrders = historicalOrders ?? orders;
+  const dateOrders = activeOrders.filter((order) => {
     if (order.status === "cancelled") return false;
 
     if (dateRange?.from) {

@@ -5,7 +5,8 @@ import { getSession } from "../session";
 import { CustomerSchema } from "../definitions";
 import type { ActionResult } from "../definitions";
 import z from "zod";
-import { revalidateDashboard, verifyAdminPin } from "./utils";
+import { authorizePinAction, revalidateDashboard, verifyAdminPin } from "./utils";
+import { pinRateLimiter } from "../rate-limit";
 
 export type CreateCustomerInput = z.infer<typeof CustomerSchema>;
 
@@ -103,25 +104,42 @@ export async function updateCustomer(input: UpdateCustomerInput) {
   }
 }
 
+const DeleteCustomerSchema = z.object({
+  customerId: z.string().uuid("Invalid customer ID."),
+});
+
 export async function deleteCustomer(
   customerId: string,
   pin: string
 ): Promise<ActionResult> {
-  const session = await getSession();
-  if (!session) return { success: false, error: "Unauthorized" };
+  const guard = await authorizePinAction(pin);
+  if (!guard.ok) return { success: false, error: guard.error };
 
-  if (!verifyAdminPin(pin)) {
-    return { success: false, error: "Incorrect Pin. Action Denied." };
+  const parsed = DeleteCustomerSchema.safeParse({ customerId });
+  if (!parsed.success) {
+    return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid parameters." };
   }
 
+  const client = await pool.connect();
   try {
-    await pool.query("DELETE FROM customers WHERE id = $1", [customerId]);
+
+    // Soft delete: Archive customer so orders and financial ledger remain 100% intact
+    const updateRes = await client.query(
+      "UPDATE customers SET is_active = FALSE WHERE id = $1 RETURNING id, name",
+      [parsed.data.customerId]
+    );
+
+    if (updateRes.rowCount === 0) {
+      await client.query("ROLLBACK").catch(() => { });
+      return { success: false, error: "Customer not found." };
+    }
 
     revalidateDashboard();
-
     return { success: true };
-  } catch (error) {
+  } catch (error: unknown) {
     console.error("Database Error [deleteCustomer]:", error);
     return { success: false, error: "Failed to delete customer." };
+  } finally {
+    client.release();
   }
 }

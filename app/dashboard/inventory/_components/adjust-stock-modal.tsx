@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { Loader2 } from "lucide-react";
 import type { InventoryItem } from "@/lib/definitions";
 import { updateInventoryStock } from "@/lib/actions/inventory";
 import {
@@ -11,6 +12,8 @@ import {
   DialogDescription,
   DialogFooter
 } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { InventoryPinModal } from "./iventory-pin-modal";
 
 interface AdjustStockModalProps {
   item: InventoryItem | null;
@@ -29,6 +32,7 @@ export function AdjustStockModal({
   const [stockVal, setStockVal] = useState<number>(item?.stock ?? 0);
   const [error, setError] = useState<string | null>(null);
   const [isPending, setIsPending] = useState(false);
+  const [isPinModalOpen, setIsPinModalOpen] = useState(false);
 
   if (item !== prevItem) {
     setPrevItem(item);
@@ -44,45 +48,69 @@ export function AdjustStockModal({
 
   const adjustmentPairs = isBottle
     ? [
-        { minus: -1, plus: 1 },
-        { minus: -12, plus: 12 },
-        { minus: -24, plus: 24 },
-        { minus: -48, plus: 48 }
-      ]
+      { minus: -1, plus: 1 },
+      { minus: -12, plus: 12 },
+      { minus: -24, plus: 24 },
+      { minus: -48, plus: 48 }
+    ]
     : [
-        { minus: -1, plus: 5 },
-        { minus: -5, plus: 10 },
-        { minus: -10, plus: 20 },
-        { minus: -20, plus: 50 }
-      ];
+      { minus: -1, plus: 5 },
+      { minus: -5, plus: 10 },
+      { minus: -10, plus: 20 },
+      { minus: -20, plus: 50 }
+    ];
 
   const applyDelta = (amount: number) => {
     setStockVal((prev) => Math.max(0, prev + amount));
   };
 
-  const handleSave = async () => {
+
+  const handleSave = () => {
+    setError(null);
+
+
+    if (isNaN(stockVal) || stockVal < 0) {
+      setError("Please enter a valid non-negative stock quantity.");
+      return;
+    }
+
+    if (delta === 0) {
+      setError("No change detected. Please adjust the stock before saving.");
+      return;
+    }
+
+    setIsPinModalOpen(true);
+  };
+
+  const handleConfirmPin = async (pin: string) => {
     setError(null);
     setIsPending(true);
 
     try {
-      const res = await updateInventoryStock(item.id, stockVal);
+      const res = await updateInventoryStock(item.id, stockVal, pin);
+
       if (!res.success) {
-        setError(res.error || "Failed to update stock.");
-        setIsPending(false);
-        return;
+        return { success: false, error: res.error || "Failed to update stock." };
       }
 
       if (onStockUpdated && res.data) {
         onStockUpdated(item.id, res.data.newStock);
       }
+
+      setIsPinModalOpen(false);
       onClose();
-    } catch (error) {
-      console.error("Adjust stock error:", error);
-      setError("An unexpected error occurred. Please try again.");
+      return { success: true };
+    } catch (err) {
+      console.error("Adjust stock error:", err);
+      return {
+        success: false,
+        error: "An unexpected error occurred. Please try again."
+      };
     } finally {
       setIsPending(false);
     }
   };
+
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
@@ -182,25 +210,43 @@ export function AdjustStockModal({
           </div>
         </div>
 
-        <DialogFooter className="pt-3 border-t border-neutral-100 flex flex-row items-center justify-end gap-2">
-          <button
+        <DialogFooter className="gap-2 sm:gap-0 mt-2">
+          <Button
             type="button"
+            variant="outline"
             onClick={onClose}
             disabled={isPending}
-            className="px-3.5 py-1.5 text-xs font-semibold text-neutral-600 hover:text-neutral-900 bg-white border border-neutral-300 rounded-lg hover:bg-neutral-50 transition-colors cursor-pointer"
+            className="mr-1 text-xs"
           >
             Cancel
-          </button>
-          <button
+          </Button>
+          <Button
             type="button"
             onClick={handleSave}
             disabled={isPending || delta === 0}
-            className="px-4 py-1.5 text-xs font-semibold text-white bg-neutral-900 hover:bg-neutral-800 disabled:opacity-40 disabled:cursor-not-allowed rounded-lg shadow-xs transition-colors cursor-pointer"
+            className="bg-neutral-900 hover:bg-neutral-700 text-white text-xs font-semibold"
           >
-            {isPending ? "Saving..." : "Save Stock"}
-          </button>
+            {isPending ? (
+              <span className="flex items-center gap-1.5">
+                <Loader2 className="size-3.5 animate-spin" />
+                Saving...
+              </span>
+            ) : (
+              "Save Stock"
+            )}
+          </Button>
         </DialogFooter>
       </DialogContent>
+
+      <InventoryPinModal
+        isOpen={isPinModalOpen}
+        onClose={() => setIsPinModalOpen(false)}
+        onConfirm={handleConfirmPin}
+        itemName={item.name}
+        previousStock={currentStock}
+        newStock={stockVal}
+        unit={item.unit}
+      />
     </Dialog>
   );
 }

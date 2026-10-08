@@ -3,11 +3,12 @@
 import pool from "../db";
 import { getSession } from "../session";
 import { CreateOrderSchema, calculateOrderTotal } from "../definitions";
-import type { ActionResult } from "../definitions";
+import type { ActionResult, StationPricing } from "../definitions";
 import z from "zod";
-import { revalidateDashboard, verifyAdminPin } from "./utils";
+import { revalidateDashboard, authorizePinAction } from "./utils";
 import type { PoolClient } from "@neondatabase/serverless";
 import { fetchStationPricing } from "../data";
+import { pinRateLimiter } from "../rate-limit";
 
 interface RetailQuantities {
   roundQty?: number;
@@ -202,7 +203,7 @@ export async function markOrderPaid(
     );
 
     if (result.rowCount === 0) {
-      await client.query("ROLLBACK");
+      await client.query("ROLLBACK").catch(() => { });
       return {
         success: false,
         error: "Order not found or already processed."
@@ -221,7 +222,7 @@ export async function markOrderPaid(
       parseResult.data.orderId
     );
     if (!deduction.success) {
-      await client.query("ROLLBACK");
+      await client.query("ROLLBACK").catch(() => { });
       return { success: false, error: deduction.error };
     }
 
@@ -230,7 +231,7 @@ export async function markOrderPaid(
     revalidateDashboard();
     return { success: true };
   } catch (error) {
-    await client.query("ROLLBACK");
+    await client.query("ROLLBACK").catch(() => { });
     console.error("Database Error [markOrderPaid]:", error);
     return { success: false, error: "Failed to update payment status." };
   } finally {
@@ -238,26 +239,25 @@ export async function markOrderPaid(
   }
 }
 
+const RevertOrderSchema = z.object({
+  orderId: z.string().uuid("Invalid order ID format."),
+});
+
 export async function revertOrderToUnpaid(
-  orderId: string,
-  pin: string
+  orderId: unknown,
+  pin: unknown
 ): Promise<ActionResult> {
-  const session = await getSession();
-  if (!session) return { success: false, error: "Unauthorized" };
+  const guard = await authorizePinAction(pin);
+  if (!guard.ok) return { success: false, error: guard.error };
 
-  if (!orderId?.trim()) {
-    return { success: false, error: "Invalid order ID." };
-  }
-
-  if (!verifyAdminPin(pin)) {
-    return { success: false, error: "Incorrect Pin. Action Denied." };
+  const parsed = RevertOrderSchema.safeParse({ orderId });
+  if (!parsed.success) {
+    return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid request parameters." };
   }
 
   const client = await pool.connect();
-
   try {
     await client.query("BEGIN");
-
     const orderRes = await client.query<{
       status: string;
       payment_status: string;
@@ -266,70 +266,73 @@ export async function revertOrderToUnpaid(
       bottled_500ml_qty: number;
       bottled_1l_qty: number;
     }>(
-      `SELECT status, payment_status, new_round_qty, new_slim_qty, bottled_500ml_qty, bottled_1l_qty
+      `SELECT status, payment_status, new_round_qty, new_slim_qty, 
+              COALESCE(bottled_500ml_qty, 0) AS bottled_500ml_qty, 
+              COALESCE(bottled_1l_qty, 0) AS bottled_1l_qty
        FROM orders
        WHERE id = $1
        FOR UPDATE`,
-      [orderId]
+      [parsed.data.orderId]
     );
-
     if (orderRes.rowCount === 0) {
-      await client.query("ROLLBACK");
+      await client.query("ROLLBACK").catch(() => { });
       return { success: false, error: "Order not found." };
     }
-
     const order = orderRes.rows[0];
-
+    if (order.status === "cancelled") {
+      await client.query("ROLLBACK").catch(() => { });
+      return { success: false, error: "Cancelled orders cannot be reverted to unpaid." };
+    }
+    if (order.payment_status === "unpaid") {
+      await client.query("ROLLBACK").catch(() => { });
+      return { success: false, error: "Order is already marked as unpaid." };
+    }
     await client.query(
       `UPDATE orders
        SET payment_status = 'unpaid', status = 'pending', updated_at = CURRENT_TIMESTAMP
        WHERE id = $1`,
-      [orderId]
+      [parsed.data.orderId]
     );
 
-    if (order.payment_status === "paid") {
-      await restoreInventoryStock(
-        client,
-        {
-          roundQty: order.new_round_qty,
-          slimQty: order.new_slim_qty,
-          bottled500mlQty: order.bottled_500ml_qty,
-          bottled1LQty: order.bottled_1l_qty
-        },
-        orderId
-      );
-    }
-
+    await restoreInventoryStock(
+      client,
+      {
+        roundQty: order.new_round_qty,
+        slimQty: order.new_slim_qty,
+        bottled500mlQty: order.bottled_500ml_qty,
+        bottled1LQty: order.bottled_1l_qty,
+      },
+      parsed.data.orderId
+    );
     await client.query("COMMIT");
-
     revalidateDashboard();
     return { success: true };
-  } catch (error) {
-    await client.query("ROLLBACK");
+  } catch (error: unknown) {
+    await client.query("ROLLBACK").catch(() => { });
     console.error("Database Error [revertOrderToUnpaid]:", error);
-    return { success: false, error: "Failed to revert order." };
+    return { success: false, error: "Failed to revert order status." };
   } finally {
     client.release();
   }
 }
 
+const CancelOrderSchema = z.object({
+  orderId: z.string().uuid("Invalid order ID format."),
+});
+
 export async function cancelOrder(
   orderId: string,
   pin: string
 ): Promise<ActionResult> {
-  const session = await getSession();
-  if (!session) return { success: false, error: "Unauthorized" };
+  const guard = await authorizePinAction(pin);
+  if (!guard.ok) return { success: false, error: guard.error };
 
-  if (!orderId?.trim()) {
-    return { success: false, error: "Invalid order ID." };
-  }
-
-  if (!verifyAdminPin(pin)) {
-    return { success: false, error: "Incorrect Pin. Action Denied." };
+  const parsed = CancelOrderSchema.safeParse({ orderId });
+  if (!parsed.success) {
+    return { success: false, error: parsed.error.issues[0]?.message ?? "Invalid order ID format." };
   }
 
   const client = await pool.connect();
-
   try {
     await client.query("BEGIN");
 
@@ -349,14 +352,14 @@ export async function cancelOrder(
     );
 
     if (orderRes.rowCount === 0) {
-      await client.query("ROLLBACK");
+      await client.query("ROLLBACK").catch(() => { });
       return { success: false, error: "Order not found." };
     }
 
     const order = orderRes.rows[0];
 
     if (order.status === "cancelled") {
-      await client.query("ROLLBACK");
+      await client.query("ROLLBACK").catch(() => { });
       return { success: false, error: "Order is already cancelled." };
     }
 
@@ -385,7 +388,7 @@ export async function cancelOrder(
     revalidateDashboard();
     return { success: true };
   } catch (error) {
-    await client.query("ROLLBACK");
+    await client.query("ROLLBACK").catch(() => { });
     console.error("Database Error [cancelOrder]:", error);
     return { success: false, error: "Failed to cancel order." };
   } finally {
@@ -411,8 +414,17 @@ export async function createOrder(
   const input = parseResult.data;
 
   // Re-calculate total price on server to guarantee pricing integrity
-  const pricing = await fetchStationPricing();
+  let pricing: StationPricing;
+  try {
+    pricing = await fetchStationPricing();
+  } catch {
+    return {
+      success: false,
+      error: "Unable to retrieve station pricing. Please try again.",
+    };
+  }
   const totalAmount = calculateOrderTotal(input, pricing);
+
 
   const orderType = "delivery";
   const waterType = "mineral";
@@ -422,6 +434,18 @@ export async function createOrder(
 
   try {
     await client.query("BEGIN");
+
+    const customerCheck = await client.query<{ is_active: boolean }>(
+      "SELECT is_active FROM customers WHERE id = $1",
+      [input.customerId]
+    );
+    if (customerCheck.rowCount === 0 || !customerCheck.rows[0].is_active) {
+      await client.query("ROLLBACK").catch(() => { });
+      return {
+        success: false,
+        error: "Selected customer is inactive or does not exist.",
+      };
+    }
 
     const insertRes = await client.query<{ id: string }>(
       `INSERT INTO orders (
@@ -471,7 +495,7 @@ export async function createOrder(
         insertRes.rows[0].id
       );
       if (!deduction.success) {
-        await client.query("ROLLBACK");
+        await client.query("ROLLBACK").catch(() => { });
         return { success: false, error: deduction.error };
       }
     }
@@ -485,7 +509,7 @@ export async function createOrder(
       orderId: insertRes.rows[0].id
     };
   } catch (error) {
-    await client.query("ROLLBACK");
+    await client.query("ROLLBACK").catch(() => { });
     console.error("Database Error [createOrder]:", error);
 
     // Postgres 23503: foreign key constraint violation (e.g. customer does not exist or was deleted)

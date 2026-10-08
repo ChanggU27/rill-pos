@@ -135,6 +135,9 @@ export function DateFilterTabs({
             dateRange={customRange}
             onSelectRange={(range) => {
               onCustomRangeChange(range);
+              if (range?.from) {
+                onDateFilterChange("custom");
+              }
             }}
           />
 

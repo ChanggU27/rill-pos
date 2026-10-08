@@ -112,7 +112,7 @@ export default function RevenueComparisonChart({
         const orderYear = d.getFullYear();
         const orderMonth = d.getMonth();
 
-        const match = months.find((m) => m.monthIndex === orderMonth);
+        const match = months[orderMonth];
         if (match) {
           if (orderYear === now.getFullYear()) {
             match.current += Number(order.total_amount) || 0;
@@ -133,18 +133,17 @@ export default function RevenueComparisonChart({
       };
     }
 
-    // 3. All Time (Lifetime - From first order to now)
     if (dateFilter === "all") {
-      // Find earliest order date (fallback to now if none)
-      let earliestDate = new Date();
-      if (orders.length > 0) {
-        const timestamps = orders.map((o) => new Date(o.created_at).getTime());
-        earliestDate = new Date(Math.min(...timestamps));
+      // Find earliest order timestamp without call stack explosion
+      let earliestTime = Infinity;
+      for (let i = 0; i < orders.length; i++) {
+        const t = new Date(orders[i].created_at).getTime();
+        if (t < earliestTime) earliestTime = t;
       }
-
+      const earliestDate =
+        earliestTime === Infinity ? new Date() : new Date(earliestTime);
       const months: { label: string; yearMonth: string; current: number }[] =
         [];
-
       // Start at the earliest month and loop until the current month
       const iterDate = new Date(
         earliestDate.getFullYear(),
@@ -152,7 +151,6 @@ export default function RevenueComparisonChart({
         1
       );
       const endDate = new Date(now.getFullYear(), now.getMonth(), 1);
-
       while (iterDate <= endDate) {
         const yearMonth = `${iterDate.getFullYear()}-${String(iterDate.getMonth() + 1).padStart(2, "0")}`;
         const label = new Intl.DateTimeFormat("en-PH", {
@@ -160,21 +158,19 @@ export default function RevenueComparisonChart({
           year: "numeric"
         }).format(iterDate);
         months.push({ label, yearMonth, current: 0 });
-
         // Advance loop by 1 month
         iterDate.setMonth(iterDate.getMonth() + 1);
       }
 
+      const monthMap = new Map(months.map((m) => [m.yearMonth, m]));
       orders.forEach((order) => {
         if (order.status === "cancelled" || order.payment_status !== "paid")
           return;
         const d = new Date(order.created_at);
         const yearMonth = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
-
-        const match = months.find((m) => m.yearMonth === yearMonth);
+        const match = monthMap.get(yearMonth);
         if (match) match.current += Number(order.total_amount) || 0;
       });
-
       return {
         title: "All Time Revenue (Lifetime)",
         badge: "Monthly",
@@ -192,9 +188,15 @@ export default function RevenueComparisonChart({
         earliestDate = new Date(customRange.from);
         latestDate = new Date(customRange.to || customRange.from);
       } else if (orders.length > 0) {
-        const timestamps = orders.map((o) => new Date(o.created_at).getTime());
-        earliestDate = new Date(Math.min(...timestamps));
-        latestDate = new Date(Math.max(...timestamps));
+        let minTime = Infinity;
+        let maxTime = -Infinity;
+        for (let i = 0; i < orders.length; i++) {
+          const t = new Date(orders[i].created_at).getTime();
+          if (t < minTime) minTime = t;
+          if (t > maxTime) maxTime = t;
+        }
+        earliestDate = minTime === Infinity ? new Date() : new Date(minTime);
+        latestDate = maxTime === -Infinity ? new Date() : new Date(maxTime);
       }
 
       const isSingleDay =
@@ -292,6 +294,8 @@ export default function RevenueComparisonChart({
         }
       }
 
+      const bucketMap = new Map(buckets.map((b) => [b.key, b]));
+
       orders.forEach((order) => {
         if (order.status === "cancelled" || order.payment_status !== "paid")
           return;
@@ -300,7 +304,7 @@ export default function RevenueComparisonChart({
           ? `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`
           : toISODate(d);
 
-        const match = buckets.find((b) => b.key === key);
+        const match = bucketMap.get(key);
         if (match) match.current += Number(order.total_amount) || 0;
       });
 
@@ -347,22 +351,25 @@ export default function RevenueComparisonChart({
       });
     }
 
+    const curDayMap = new Map(days.map((d) => [d.currentStr, d]));
+    const prevDayMap = new Map(days.map((d) => [d.previousStr, d]));
+
     orders.forEach((order) => {
       if (order.status === "cancelled" || order.payment_status !== "paid")
         return;
       const orderDateStr = toISODate(new Date(order.created_at));
       const amount = Number(order.total_amount) || 0;
 
-      const curMatch = days.find((d) => d.currentStr === orderDateStr);
+      const curMatch = curDayMap.get(orderDateStr);
       if (curMatch) curMatch.current += amount;
 
-      const prevMatch = days.find((d) => d.previousStr === orderDateStr);
+      const prevMatch = prevDayMap.get(orderDateStr);
       if (prevMatch) prevMatch.previous += amount;
     });
 
     return {
       title: `${currentName} vs ${previousName}`,
-      badge: `${currentName} Comparison`,
+      badge: dateFilter === "30days" ? "30 Days" : "Weekly",
       categories: days.map((d) => d.label),
       series: [
         { name: currentName, data: days.map((d) => d.current) },
@@ -373,34 +380,46 @@ export default function RevenueComparisonChart({
 
   return (
     <div className="bg-white p-5 rounded-lg border border-neutral-200 shadow-xs">
-      <div className="flex items-center justify-between pb-3 border-b border-neutral-100">
-        <div className="flex flex-col items-start gap-1">
+      <div className="flex items-start sm:items-center justify-between gap-2 sm:gap-0 pb-3 border-b border-neutral-100">
+        <div className="flex flex-col items-start gap-1 min-w-0 flex-1 sm:flex-initial">
           <div className="flex items-center gap-2">
             <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-900">
               {chartData.title}
             </h2>
+            {/* Desktop: TrendBadge right beside the title */}
             {dateFilter !== "all" && (
+              <span className="hidden sm:inline-flex">
+                <TrendBadge
+                  current={metrics.grossRevenue}
+                  previous={previousMetrics.grossRevenue}
+                />
+              </span>
+            )}
+          </div>
+          <p className="text-[11px] text-sky-400 whitespace-nowrap overflow-hidden text-ellipsis">
+            Period-over-period sales performance comparison
+          </p>
+        </div>
+        {/* Right side: On mobile, TrendBadge and range badge are grouped together; on PC, only range badge */}
+        <div className="flex items-center gap-1.5 shrink-0 pt-0.5 sm:pt-0">
+          {dateFilter !== "all" && (
+            <span className="sm:hidden inline-flex">
               <TrendBadge
                 current={metrics.grossRevenue}
                 previous={previousMetrics.grossRevenue}
               />
-            )}
-          </div>
-
-          <p className="text-[11px] text-sky-400 mt-0.5">
-            Period-over-period sales performance comparison
-          </p>
+            </span>
+          )}
+          <span className="text-[10px] font-mono font-medium text-neutral-600 bg-neutral-100 px-2 py-0.5 rounded">
+            {chartData.badge}
+          </span>
         </div>
-
-        <span className="text-[10px] font-mono font-medium text-neutral-600 bg-neutral-100 px-2 py-0.5 rounded">
-          {chartData.badge}
-        </span>
       </div>
 
       {/* Line chart*/}
       <div className="pt-4 h-[240px] w-full">
         <Chart
-          type="line"
+          type="area"
           height="100%"
           width="100%"
           series={chartData.series}
@@ -410,12 +429,22 @@ export default function RevenueComparisonChart({
               fontFamily: "inherit"
             },
 
-            colors: ["#2B53CE", "#a1a1aa"],
+            colors: ["#16a34a", "#a1a1aa"],
             stroke: {
               curve: "smooth",
-              width: chartData.series.length === 1 ? [3] : [3, 2],
+              width: chartData.series.length === 1 ? [2.5] : [2.5, 2],
               dashArray: chartData.series.length === 1 ? [0] : [0, 5]
             },
+            fill: {
+              type: "gradient",
+              gradient: {
+                shadeIntensity: 1,
+                opacityFrom: chartData.series.length === 1 ? 0.45 : [0.4, 0.08],
+                opacityTo: chartData.series.length === 1 ? 0.05 : [0.05, 0.01],
+                stops: [0, 95, 100]
+              }
+            },
+            dataLabels: { enabled: false },
             markers: {
               size: chartData.categories.length === 1 ? 4 : 0,
               hover: { size: 5 }
@@ -451,8 +480,22 @@ export default function RevenueComparisonChart({
                 style: { colors: "#71717a", fontSize: "11px" }
               }
             },
+            responsive: [
+              {
+                breakpoint: 640,
+                options: {
+                  xaxis: {
+                    labels: {
+                      show: false
+                    }
+                  }
+                }
+              }
+            ],
             tooltip: {
               theme: "dark",
+              followCursor: true,
+              fixed: { enabled: false },
               y: { formatter: (val: number) => formatCurrency(val) }
             }
           }}

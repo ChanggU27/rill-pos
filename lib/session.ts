@@ -1,14 +1,17 @@
+import "server-only";
 import { SignJWT, jwtVerify, type JWTPayload } from "jose";
 import { cookies } from "next/headers";
+import { z } from "zod";
 
-export interface SessionPayload {
-  userId: string;
-  username: string;
-  name: string;
+const SessionSchema = z.object({
+  userId: z.string().min(1),
+  username: z.string().min(1),
+  name: z.string(),
+  iat: z.number().optional(),
+  exp: z.number().optional(),
+});
 
-  iat?: number;
-  exp?: number;
-}
+export type SessionPayload = z.infer<typeof SessionSchema>;
 
 const COOKIE_NAME = "rill_session";
 
@@ -27,9 +30,8 @@ export async function signSession(
 ): Promise<string> {
   const secret = getSecretKey();
 
-  // SignJWT handles the base64 encoding and HMAC generation safely
   return await new SignJWT(payload as unknown as JWTPayload)
-    .setProtectedHeader({ alg: "HS256" }) // Standard algorithm for symmetric secrets
+    .setProtectedHeader({ alg: "HS256" }) // Standard symmetric HMAC-SHA256
     .setIssuedAt()
     .setExpirationTime(Math.floor(Date.now() / 1000) + durationSeconds)
     .sign(secret);
@@ -41,13 +43,16 @@ export async function verifySession(
   try {
     const secret = getSecretKey();
 
-    // jwtVerify automatically verifies the signature AND checks if the token is expired
-    const { payload } = await jwtVerify(token, secret);
+    // 1. Verify signature and expiration, strictly pinning the HS256 algorithm
+    const { payload } = await jwtVerify(token, secret, {
+      algorithms: ["HS256"],
+    });
 
-    return payload as unknown as SessionPayload;
-  } catch (error) {
-    console.error("Database Error [verifySession]:", error);
-    // Catching it and returning null gracefully fails the session check.
+    // 2. Validate payload shape at runtime with Zod
+    const parsed = SessionSchema.safeParse(payload);
+    return parsed.success ? parsed.data : null;
+  } catch {
+    // Expired or tampered tokens are expected control flow: fail gracefully
     return null;
   }
 }
@@ -62,7 +67,7 @@ export async function createSessionCookie(
     {
       userId: user.id,
       username: user.username,
-      name: user.name
+      name: user.name,
     },
     durationSeconds
   );
@@ -73,7 +78,7 @@ export async function createSessionCookie(
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     path: "/",
-    maxAge: durationSeconds
+    maxAge: durationSeconds,
   });
 }
 

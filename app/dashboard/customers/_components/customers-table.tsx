@@ -50,15 +50,6 @@ export default function CustomersTable({
     useState<CustomerWithStats | null>(null);
   const [successBanner, setSuccessBanner] = useState<string | null>(null);
 
-  // Auto-dismiss banner after 4 seconds
-  useEffect(() => {
-    if (!successBanner) return;
-    const timer = setTimeout(() => {
-      setSuccessBanner(null);
-    }, 4000);
-    return () => clearTimeout(timer);
-  }, [successBanner]);
-
   // Pagination states
   const [currentPage, setCurrentPage] = useState(1);
   const [pageSize, setPageSize] = useState(8);
@@ -76,11 +67,11 @@ export default function CustomersTable({
     // 1. Filter by search query
     const result = term
       ? customers.filter(
-          (c) =>
-            c.name?.toLowerCase().includes(term) ||
-            c.phone?.toLowerCase().includes(term) ||
-            c.address?.toLowerCase().includes(term)
-        )
+        (c) =>
+          c.name?.toLowerCase().includes(term) ||
+          c.phone?.toLowerCase().includes(term) ||
+          c.address?.toLowerCase().includes(term)
+      )
       : [...customers];
 
     // 2. Sort Results
@@ -346,11 +337,11 @@ export default function CustomersTable({
               ))}
             </div>
 
-            {/* Desktop / Tablet Table View (Hidden on Mobile) */}
+            {/* Desktop / Tablet Table View */}
             <div className="hidden md:block overflow-x-auto">
               <table className="w-full text-left border-collapse">
                 <thead>
-                  <tr className="border-b border-neutral-200 bg-neutral-50/75 text-[11px] font-semibold uppercase tracking-wider">
+                  <tr className="border-b border-neutral-200 bg-neutral-50/75 text-[11px] text-neutral-600 font-semibold uppercase tracking-wider">
                     <th className="py-3 px-4">Customer</th>
                     <th className="py-3 px-4">Contact</th>
                     <th className="py-3 px-4">Delivery Address</th>

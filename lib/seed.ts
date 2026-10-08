@@ -1,6 +1,10 @@
 import pool from "./db";
 
 export async function seedDatabase() {
+  if (process.env.NODE_ENV === "production") {
+    throw new Error("seedDatabase() cannot be executed in a production environment.");
+  }
+
   const client = await pool.connect();
 
   try {
@@ -12,6 +16,7 @@ export async function seedDatabase() {
       CREATE TABLE IF NOT EXISTS users (
         id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
         name VARCHAR(255) NOT NULL,
+        username VARCHAR(255) UNIQUE NOT NULL,
         email VARCHAR(255) UNIQUE NOT NULL,
         password VARCHAR(255) NOT NULL,
         created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
@@ -25,6 +30,7 @@ export async function seedDatabase() {
         name VARCHAR(255) NOT NULL,
         phone VARCHAR(50) NOT NULL,
         address TEXT NOT NULL,
+        is_active BOOLEAN DEFAULT TRUE,
         created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
       );
     `);
@@ -57,6 +63,7 @@ export async function seedDatabase() {
       CREATE INDEX IF NOT EXISTS idx_orders_created_at ON orders(created_at DESC);
       CREATE INDEX IF NOT EXISTS idx_orders_status ON orders(status, payment_status);
       CREATE INDEX IF NOT EXISTS idx_customers_name ON customers(name);
+      CREATE INDEX IF NOT EXISTS idx_customers_is_active ON customers(is_active);
     `);
 
     // 6. Clear out mock orders and customers

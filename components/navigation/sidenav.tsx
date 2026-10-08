@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -23,6 +23,7 @@ import {
 import { logoutUser } from "@/lib/actions";
 import { Droplets } from "lucide-react";
 
+
 const navLinks = [
   { name: "POS Terminal", href: "/dashboard", icon: HomeIcon },
   {
@@ -34,6 +35,46 @@ const navLinks = [
   { name: "Inventory", href: "/dashboard/inventory", icon: ArchiveBoxIcon },
   { name: "Settings", href: "/dashboard/settings", icon: Cog6ToothIcon }
 ] as const;
+
+function StationClock() {
+  const [time, setTime] = useState<Date | null>(null);
+
+  useEffect(() => {
+    setTime(new Date());
+    const timer = setInterval(() => {
+      setTime(new Date());
+    }, 1000);
+
+    return () => clearInterval(timer);
+  }, []);
+
+  if (!time) {
+    // Hidden during initial SSR render to prevent hydration mismatch
+    return <div className="h-7 w-20 animate-pulse bg-neutral-100 rounded" />;
+  }
+
+  const dateStr = time.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+    year: "numeric",
+  });
+
+  const timeStr = time.toLocaleTimeString("en-US", {
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+    hour12: true,
+  });
+
+  return (
+    <div className="flex flex-col text-right font-mono tabular-nums leading-tight">
+      <span className="text-[9px] font-medium text-neutral-500">{dateStr}</span>
+      <span className="text-[11px] font-bold text-neutral-900 tracking-tight">
+        {timeStr}
+      </span>
+    </div>
+  );
+}
 
 export default function SideNav() {
   const pathname = usePathname();
@@ -55,20 +96,28 @@ export default function SideNav() {
       >
         <div>
           {/* Brand Wordmark Header */}
-          <div className="h-16 flex flex-col justify-center px-5 border-b border-neutral-200 bg-white">
+          <div className="h-16 flex items-center justify-between px-3  border-b border-neutral-200 bg-white">
             <div className="flex items-center gap-2">
-              <Droplets className="w-7 h-7" />
-              <span className="font-extrabold text-lg tracking-tight text-neutral-900 leading-none">
-                RILL
-              </span>
-              <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-neutral-600 bg-neutral-100 border border-neutral-200/80 px-1.5 py-0.5 rounded">
-                POS
-              </span>
+              <Droplets className="w-6 h-6 text-neutral-900" />
+              <div className="flex flex-col">
+                <div className="flex items-center gap-1.5">
+                  <span className="font-extrabold text-base tracking-tight text-neutral-900 leading-none">
+                    RILL
+                  </span>
+                  <span className="text-[9px] font-mono font-semibold uppercase tracking-wider text-neutral-600 bg-neutral-100 border border-neutral-200/80 px-1 py-0.5 rounded leading-none">
+                    POS
+                  </span>
+                </div>
+                <span className="text-[10px] font-medium text-sky-600 tracking-tight mt-0.5">
+                  Station Terminal
+                </span>
+              </div>
             </div>
-            <span className="text-[11px] font-medium text-sky-500 tracking-tight mt-1">
-              Water Station Terminal
-            </span>
+
+            {/* Live Clock beside RILL */}
+            <StationClock />
           </div>
+
 
           <div className="px-3 py-4 space-y-1">
             {navLinks.map((link) => {
@@ -112,7 +161,7 @@ export default function SideNav() {
       {/* Mobile Top Brand Header */}
       <header className="md:hidden sticky top-0 z-40 flex items-center justify-between px-3.5 py-2.5 bg-white/95 backdrop-blur-md border-b border-neutral-200">
         <div className="flex items-center gap-2">
-          <Droplets className="w-5 h-5 text-black" />
+          <Droplets className="w-5 h-5 text-neutral-900" />
           <span className="font-extrabold text-base tracking-tight text-neutral-900 leading-none">
             RILL
           </span>
@@ -120,9 +169,8 @@ export default function SideNav() {
             POS
           </span>
         </div>
-        <span className="text-[11px] font-medium text-sky-500 tracking-tight">
-          Water Station Terminal
-        </span>
+        {/* Live Clock */}
+        <StationClock />
       </header>
 
       {/* Mobile Bottom Navigation Bar */}

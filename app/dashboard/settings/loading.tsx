@@ -1,6 +1,6 @@
 export default function SettingsLoading() {
   return (
-    <main className="w-full p-4 md:p-6 lg:p-6 space-y-6 animate-pulse antialiased">
+    <div className="w-full max-w-6xl mx-auto py-2 md:py-4 px-2 sm:px-4 space-y-6 animate-pulse antialiased">
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between border-b border-neutral-200 pb-3">
         <div className="h-6 w-44 bg-neutral-200 rounded" />
       </div>
@@ -90,6 +90,6 @@ export default function SettingsLoading() {
           <div className="h-8 w-28 bg-neutral-300 rounded-md" />
         </div>
       </div>
-    </main>
+    </div>
   );
 }

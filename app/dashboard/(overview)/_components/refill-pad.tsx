@@ -29,13 +29,12 @@ function StockBadge({ item }: { item?: InventoryItem }) {
   const { stock, low_stock_threshold } = item;
   return (
     <span
-      className={`inline-flex items-center justify-center rounded-full text-[9px] px-1 h-3.5 min-w-[14px] font-bold ${
-        stock === 0
-          ? "bg-rose-600 text-white"
-          : stock <= (low_stock_threshold ?? 10)
-            ? "bg-amber-500 text-white"
-            : "bg-neutral-900 text-white"
-      }`}
+      className={`inline-flex items-center justify-center rounded-full text-[9px] px-1 h-3.5 min-w-[14px] font-bold ${stock === 0
+        ? "bg-rose-600 text-white"
+        : stock <= (low_stock_threshold ?? 10)
+          ? "bg-amber-500 text-white"
+          : "bg-neutral-900 text-white"
+        }`}
       title={`In stock: ${stock} ${item.unit}`}
     >
       {stock}
@@ -185,32 +184,39 @@ export default function RefillPad({
     setIsSubmitting(true);
     setFeedback(null);
 
-    const res = await createOrder({
-      customerId,
-      waterType: "mineral",
-      roundRefillQty: roundRefill,
-      slimRefillQty: slimRefill,
-      newRoundQty: newRound,
-      newSlimQty: newSlim,
-      bottled500mlQty: bottled500ml,
-      bottled1LQty: bottled1L,
-      paymentMethod,
-      paymentStatus
-    });
+    try {
+      const res = await createOrder({
+        customerId,
+        waterType: "mineral",
+        roundRefillQty: roundRefill,
+        slimRefillQty: slimRefill,
+        newRoundQty: newRound,
+        newSlimQty: newSlim,
+        bottled500mlQty: bottled500ml,
+        bottled1LQty: bottled1L,
+        paymentMethod,
+        paymentStatus
+      });
 
-    setIsSubmitting(false);
-
-    if (res.success) {
-      setIsConfirmOpen(false);
-      handleReset();
-      setFeedback({ type: "success", message: "Order Confirmed!" });
-      setTimeout(() => setFeedback(null), 3000);
-    } else {
+      if (res.success) {
+        setIsConfirmOpen(false);
+        handleReset();
+        setFeedback({ type: "success", message: "Order Confirmed!" });
+      } else {
+        setIsConfirmOpen(false);
+        setFeedback({
+          type: "error",
+          message: res.error || "Failed to create order."
+        });
+      }
+    } catch {
       setIsConfirmOpen(false);
       setFeedback({
         type: "error",
-        message: res.error || "Failed to create order."
+        message: "Network error. Please check your connection and try again."
       });
+    } finally {
+      setIsSubmitting(false);
     }
   };
 
@@ -577,22 +583,20 @@ export default function RefillPad({
                 <button
                   type="button"
                   onClick={() => setPaymentMethod("cash")}
-                  className={`rounded-md py-1.5 text-xs font-medium border transition-colors cursor-pointer ${
-                    paymentMethod === "cash"
-                      ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
-                      : "bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-100"
-                  }`}
+                  className={`rounded-md py-1.5 text-xs font-medium border transition-colors cursor-pointer ${paymentMethod === "cash"
+                    ? "bg-emerald-600 text-white border-emerald-600 shadow-xs"
+                    : "bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-100"
+                    }`}
                 >
                   Cash
                 </button>
                 <button
                   type="button"
                   onClick={() => setPaymentMethod("online")}
-                  className={`rounded-md py-1.5 text-xs font-medium border transition-colors cursor-pointer ${
-                    paymentMethod === "online"
-                      ? "bg-blue-600 text-white border-blue-600 shadow-xs"
-                      : "bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-100"
-                  }`}
+                  className={`rounded-md py-1.5 text-xs font-medium border transition-colors cursor-pointer ${paymentMethod === "online"
+                    ? "bg-blue-600 text-white border-blue-600 shadow-xs"
+                    : "bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-100"
+                    }`}
                 >
                   Online
                 </button>
@@ -607,22 +611,20 @@ export default function RefillPad({
                 <button
                   type="button"
                   onClick={() => setPaymentStatus("unpaid")}
-                  className={`rounded-md py-1.5 text-xs font-medium border transition-colors cursor-pointer ${
-                    paymentStatus === "unpaid"
-                      ? "bg-amber-100 text-amber-900 border-amber-300 font-semibold"
-                      : "bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-100"
-                  }`}
+                  className={`rounded-md py-1.5 text-xs font-medium border transition-colors cursor-pointer ${paymentStatus === "unpaid"
+                    ? "bg-amber-100 text-amber-900 border-amber-300 font-semibold"
+                    : "bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-100"
+                    }`}
                 >
                   Unpaid
                 </button>
                 <button
                   type="button"
                   onClick={() => setPaymentStatus("paid")}
-                  className={`rounded-md py-1.5 text-xs font-medium border transition-colors cursor-pointer ${
-                    paymentStatus === "paid"
-                      ? "bg-emerald-100 text-emerald-900 border-emerald-300 font-semibold"
-                      : "bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-100"
-                  }`}
+                  className={`rounded-md py-1.5 text-xs font-medium border transition-colors cursor-pointer ${paymentStatus === "paid"
+                    ? "bg-emerald-100 text-emerald-900 border-emerald-300 font-semibold"
+                    : "bg-white text-neutral-700 border-neutral-200 hover:bg-neutral-100"
+                    }`}
                 >
                   Paid
                 </button>

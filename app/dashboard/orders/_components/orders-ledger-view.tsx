@@ -1,16 +1,16 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import type { Order } from "@/lib/definitions";
+import type { Order, StationPricing } from "@/lib/definitions";
 import RevenueComparisonChart from "./revenue-chart";
 import OrdersTable from "./orders-data-table";
 import WaterDispensedChart from "./water-dispensed-chart";
 import type { DateRange } from "react-day-picker";
 import { DateFilterTabs } from "./ledger/date-filter";
 import { MetricsBar } from "./ledger/metrics-bar";
-import { generateLedgerPDF } from "@/lib/export-pdf";
 import DocumentArrowDownIcon from "@heroicons/react/24/outline/DocumentArrowDownIcon";
 import ContainerPie from "./container-pie";
+
 
 export type DateFilter =
   | "all"
@@ -43,6 +43,7 @@ export interface LedgerMetrics {
 
 interface OrdersLedgerProps {
   initialOrders: Order[];
+  pricing?: StationPricing;
 }
 
 export function calculateLedgerMetrics(orders: Order[]): LedgerMetrics {
@@ -116,14 +117,11 @@ export function calculateLedgerMetrics(orders: Order[]): LedgerMetrics {
   return result;
 }
 
-export default function OrdersLedger({ initialOrders }: OrdersLedgerProps) {
-  const [historicalOrders, setHistoricalOrders] = useState<Order[] | null>(
-    null
-  );
+export default function OrdersLedger({ initialOrders, pricing }: OrdersLedgerProps) {
+  const [historicalOrders, setHistoricalOrders] = useState<Order[] | null>(null);
+  const [cachedFilterKey, setCachedFilterKey] = useState<string | null>(null);
   const [dateFilter, setDateFilter] = useState<DateFilter>("today");
-  const [customRange, setCustomRange] = useState<DateRange | undefined>(
-    undefined
-  );
+  const [customRange, setCustomRange] = useState<DateRange | undefined>(undefined);
   const [isLoading, setIsLoading] = useState(false);
 
   const isDeepFilter =
@@ -135,52 +133,74 @@ export default function OrdersLedger({ initialOrders }: OrdersLedgerProps) {
     isDeepFilter && historicalOrders ? historicalOrders : initialOrders;
 
   useEffect(() => {
-    async function loadDeepHistory() {
-      if (
-        dateFilter === "thisYear" ||
-        dateFilter === "all" ||
-        (dateFilter === "custom" && customRange?.from)
-      ) {
-        setIsLoading(true);
-
-        let start = new Date();
-        const end = new Date();
-
-        if (dateFilter === "thisYear") {
-          start = new Date(new Date().getFullYear() - 1, 0, 1);
-        } else if (dateFilter === "all") {
-          start = new Date(2020, 0, 1);
-        } else if (dateFilter === "custom" && customRange?.from) {
-          const from = new Date(customRange.from);
-          const to = new Date(customRange.to || customRange.from);
-          const duration = to.getTime() - from.getTime();
-          start = new Date(from.getTime() - duration);
-          end.setTime(to.getTime() + 86400000);
-        }
-
-        try {
-          const res = await fetch(
-            `/api/orders/historical?start=${start.toISOString()}&end=${end.toISOString()}`
-          );
-          if (!res.ok)
-            throw new Error("Failed to fetch historical data from API");
-
-          const deepData = await res.json();
-          setHistoricalOrders(deepData);
-        } catch (error) {
-          console.error("Failed to load historical data", error);
-        } finally {
-          setIsLoading(false);
-        }
-      } else {
-        setHistoricalOrders(null);
-      }
+    if (
+      dateFilter !== "thisYear" &&
+      dateFilter !== "all" &&
+      !(dateFilter === "custom" && customRange?.from)
+    ) {
+      return;
     }
 
-    loadDeepHistory();
-  }, [dateFilter, customRange]);
+    const currentKey =
+      dateFilter === "custom"
+        ? `custom:${customRange?.from ? new Date(customRange.from).toISOString() : ""}`
+        : dateFilter;
+
+    // Only skip if THIS exact filter is already loaded
+    if (cachedFilterKey === currentKey && historicalOrders) {
+      return;
+    }
+
+    const controller = new AbortController();
+    setIsLoading(true);
+
+    let start = new Date();
+    const end = new Date();
+
+    if (dateFilter === "thisYear") {
+      start = new Date(new Date().getFullYear() - 1, 0, 1);
+    } else if (dateFilter === "all") {
+      start = new Date(2020, 0, 1);
+    } else if (dateFilter === "custom" && customRange?.from) {
+      const from = new Date(customRange.from);
+      const to = new Date(customRange.to || customRange.from);
+      const duration = to.getTime() - from.getTime();
+      start = new Date(from.getTime() - duration);
+      end.setTime(to.getTime() + 86400000);
+    }
+
+    fetch(
+      `/api/orders/historical?start=${start.toISOString()}&end=${end.toISOString()}`,
+      { signal: controller.signal }
+    )
+      .then(async (res) => {
+        if (!res.ok) throw new Error("Failed to fetch historical data from API");
+        return res.json();
+      })
+      .then((deepData: Order[]) => {
+        setHistoricalOrders(deepData);
+        setCachedFilterKey(currentKey);
+      })
+      .catch((error: unknown) => {
+        if (error instanceof DOMException && error.name === "AbortError") {
+          return;
+        }
+        console.error("Failed to load historical data", error);
+      })
+      .finally(() => {
+        if (!controller.signal.aborted) {
+          setIsLoading(false);
+        }
+      });
+
+    return () => {
+      controller.abort();
+    };
+  }, [dateFilter, customRange, cachedFilterKey, historicalOrders]);
+
 
   const filteredOrders = useMemo(() => {
+    if (dateFilter === "all") return orders;
     const now = new Date();
 
     return orders.filter((order) => {
@@ -226,6 +246,7 @@ export default function OrdersLedger({ initialOrders }: OrdersLedgerProps) {
   }, [orders, dateFilter, customRange]);
 
   const previousFilteredOrders = useMemo(() => {
+    if (dateFilter === "all") return [];
     const now = new Date();
 
     return orders.filter((order) => {
@@ -316,20 +337,76 @@ export default function OrdersLedger({ initialOrders }: OrdersLedgerProps) {
           />
 
           <button
-            onClick={() => {
-              const titleMap = {
-                today: "Today",
-                yesterday: "Yesterday",
-                "7days": "Weekly (Last 7 Days)",
-                "30days": "Monthly (Last 30 Days)",
-                thisYear: "This Year",
-                all: "All Time",
-                custom: "Custom Range"
-              };
-              generateLedgerPDF(
-                filteredOrders,
-                titleMap[dateFilter as keyof typeof titleMap] || "Report"
-              );
+            onClick={async () => {
+              let reportTitle = "";
+
+              if (dateFilter === "custom" || customRange?.from) {
+                const rawFrom = customRange?.from;
+                const rawTo = customRange?.to || rawFrom;
+
+                let fromDate = rawFrom ? new Date(rawFrom) : null;
+                let toDate = rawTo ? new Date(rawTo) : null;
+
+                // Fallback: If custom dates aren't directly available, infer from filtered orders
+                if (!fromDate || isNaN(fromDate.getTime())) {
+                  const timestamps = filteredOrders
+                    .filter((o) => o.status !== "cancelled")
+                    .map((o) => new Date(o.created_at).getTime())
+                    .filter((t) => !isNaN(t));
+
+                  if (timestamps.length > 0) {
+                    fromDate = new Date(Math.min(...timestamps));
+                    toDate = new Date(Math.max(...timestamps));
+                  }
+                }
+
+                if (fromDate && !isNaN(fromDate.getTime())) {
+                  const formatOpts: Intl.DateTimeFormatOptions = {
+                    month: "short",
+                    day: "numeric"
+                  };
+                  const fromStr = fromDate.toLocaleDateString("en-US", formatOpts);
+                  const currentYear = new Date().getFullYear();
+                  const validToDate =
+                    toDate && !isNaN(toDate.getTime()) ? toDate : fromDate;
+
+                  if (fromDate.toDateString() !== validToDate.toDateString()) {
+                    const toStr = validToDate.toLocaleDateString("en-US", formatOpts);
+                    const fromYear = fromDate.getFullYear();
+                    const toYear = validToDate.getFullYear();
+
+                    if (fromYear === toYear) {
+                      reportTitle =
+                        fromYear === currentYear
+                          ? `${fromStr} - ${toStr}`
+                          : `${fromStr} - ${toStr}, ${toYear}`;
+                    } else {
+                      reportTitle = `${fromStr} ${fromYear} - ${toStr} ${toYear}`;
+                    }
+                  } else {
+                    reportTitle =
+                      fromDate.getFullYear() === currentYear
+                        ? fromStr
+                        : `${fromStr}, ${fromDate.getFullYear()}`;
+                  }
+                }
+              }
+
+              if (!reportTitle) {
+                const titleMap: Record<string, string> = {
+                  today: "Today",
+                  yesterday: "Yesterday",
+                  "7days": "Weekly (Last 7 Days)",
+                  "30days": "Monthly (Last 30 Days)",
+                  thisYear: "This Year",
+                  all: "All Time"
+                };
+                reportTitle = titleMap[dateFilter] || "All Time";
+              }
+
+              const { generateLedgerPDF } = await import("@/lib/export-pdf");
+              generateLedgerPDF(filteredOrders, reportTitle, pricing);
+
             }}
             className="inline-flex h-8 items-center gap-1.5 rounded-lg border px-2.5 text-xs font-mono transition-colors border-neutral-200 bg-neutral-900 text-white hover:bg-neutral-700"
           >
@@ -368,7 +445,7 @@ export default function OrdersLedger({ initialOrders }: OrdersLedgerProps) {
             />
           </div>
 
-          <ContainerPie metrics={metrics} />
+          <ContainerPie metrics={metrics} dateFilter={dateFilter} />
         </div>
 
         {/* 3. Water Dispensed Chart & Search & Filter Table */}

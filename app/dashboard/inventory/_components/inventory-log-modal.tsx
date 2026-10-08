@@ -8,8 +8,10 @@ import {
   DialogContent,
   DialogHeader,
   DialogTitle,
-  DialogDescription
+  DialogDescription,
+  DialogFooter
 } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
 import { formatDateTime, getPageNumbers } from "@/lib/utils";
 import {
   ClockIcon,
@@ -259,6 +261,17 @@ export function InventoryLogModal({
             </div>
           </div>
         )}
+
+        <DialogFooter className="p-3 border-t border-neutral-100 bg-neutral-50/50">
+          <Button
+            type="button"
+            variant="outline"
+            onClick={onClose}
+            className="text-xs"
+          >
+            Close
+          </Button>
+        </DialogFooter>
       </DialogContent>
     </Dialog>
   );

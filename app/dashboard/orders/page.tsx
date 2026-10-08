@@ -1,4 +1,4 @@
-import { fetchLedgerOrders } from "@/lib/data";
+import { fetchLedgerOrders, fetchStationPricing } from "@/lib/data";
 import OrdersLedger from "./_components/orders-ledger-view";
 import { Metadata } from "next";
 
@@ -7,10 +7,14 @@ export const metadata: Metadata = {
 };
 
 export default async function OrdersPage() {
-  const orders = await fetchLedgerOrders();
+  const [orders, pricing] = await Promise.all([
+    fetchLedgerOrders(),
+    fetchStationPricing()
+  ]);
+
   return (
     <main className="w-full p-4 md:p-6 lg:p-6 space-y-6">
-      <OrdersLedger initialOrders={orders} />
+      <OrdersLedger initialOrders={orders} pricing={pricing} />
     </main>
   );
 }
