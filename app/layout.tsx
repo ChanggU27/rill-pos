@@ -16,6 +16,9 @@ export const metadata: Metadata = {
   },
   description:
     "Point of Sale, Sales Analytics, and Inventory Management for Water Refilling Stations",
+  icons: {
+    icon: "/icon.svg",
+  },
 };
 
 export default function RootLayout({
