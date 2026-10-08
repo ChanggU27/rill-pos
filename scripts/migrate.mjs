@@ -10,28 +10,73 @@ if (typeof process.loadEnvFile === "function") {
     }
 }
 
+const cliArg = process.argv.slice(2).find((arg) => arg.startsWith("postgres"));
 const connectionString =
-    process.env.DATABASE_URL_POOLED || process.env.DATABASE_URL;
-
+    cliArg ||
+    process.env.DATABASE_URL ||
+    process.env.DATABASE_URL_POOLED;
 if (!connectionString) {
-    console.error("❌ Error: DATABASE_URL or DATABASE_URL_POOLED is required.");
+    console.error("❌ Error: DATABASE_URL or connection string is required.");
     process.exit(1);
 }
 
+try {
+    const urlObj = new URL(connectionString);
+    console.log(`📡 Target host: ${urlObj.host}`);
+} catch {
+    // ignore parse error if unusual format
+}
 const pool = new Pool({ connectionString });
+
 
 async function migrate() {
     const client = await pool.connect();
     try {
-        console.log("Running migrations...");
+        console.log("🚀 Running database migration on target database...");
         await client.query("BEGIN");
 
         await client.query(`
-      ALTER TABLE orders ADD COLUMN IF NOT EXISTS bottled_500ml_qty INT DEFAULT 0;
-      ALTER TABLE orders ADD COLUMN IF NOT EXISTS bottled_1l_qty INT DEFAULT 0;
-      ALTER TABLE customers ADD COLUMN IF NOT EXISTS is_active BOOLEAN DEFAULT TRUE;
-      UPDATE customers SET is_active = TRUE WHERE is_active IS NULL;
-      CREATE INDEX IF NOT EXISTS idx_customers_is_active ON customers(is_active);
+      CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
+      CREATE EXTENSION IF NOT EXISTS pgcrypto;
+
+      CREATE TABLE IF NOT EXISTS users (
+        id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+        name VARCHAR(255) NOT NULL,
+        username VARCHAR(255) UNIQUE NOT NULL,
+        email VARCHAR(255) UNIQUE,
+        password VARCHAR(255) NOT NULL,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
+
+      CREATE TABLE IF NOT EXISTS customers (
+        id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+        name VARCHAR(255) NOT NULL,
+        phone VARCHAR(50),
+        address TEXT,
+        notes TEXT,
+        is_active BOOLEAN DEFAULT TRUE,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
+
+      CREATE TABLE IF NOT EXISTS orders (
+        id UUID DEFAULT uuid_generate_v4() PRIMARY KEY,
+        customer_id UUID REFERENCES customers(id) ON DELETE SET NULL,
+        order_type VARCHAR(20) NOT NULL DEFAULT 'delivery',
+        water_type VARCHAR(20) DEFAULT 'mineral',
+        round_refill_qty INT DEFAULT 0,
+        slim_refill_qty INT DEFAULT 0,
+        new_round_qty INT DEFAULT 0,
+        new_slim_qty INT DEFAULT 0,
+        bottled_500ml_qty INT DEFAULT 0,
+        bottled_1l_qty INT DEFAULT 0,
+        total_amount NUMERIC(10, 2) NOT NULL,
+        payment_method VARCHAR(20) NOT NULL DEFAULT 'cash',
+        payment_status VARCHAR(20) NOT NULL DEFAULT 'paid',
+        status VARCHAR(50) DEFAULT 'completed',
+        notes TEXT,
+        created_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP,
+        updated_at TIMESTAMP WITH TIME ZONE DEFAULT CURRENT_TIMESTAMP
+      );
 
       CREATE TABLE IF NOT EXISTS inventory (
         id VARCHAR(50) PRIMARY KEY,
@@ -79,13 +124,15 @@ async function migrate() {
         ('bottled_1l', 15)
       ON CONFLICT (id) DO NOTHING;
 
+      CREATE INDEX IF NOT EXISTS idx_customers_is_active ON customers(is_active);
       CREATE INDEX IF NOT EXISTS idx_inventory_logs_created_at ON inventory_logs(created_at DESC);
       CREATE INDEX IF NOT EXISTS idx_inventory_logs_item ON inventory_logs(item_id, created_at DESC);
       CREATE INDEX IF NOT EXISTS idx_orders_active_created ON orders (created_at DESC) WHERE status != 'cancelled';
+      CREATE INDEX IF NOT EXISTS idx_orders_created_at ON orders(created_at DESC);
     `);
 
         await client.query("COMMIT");
-        console.log("✅ Migrations completed successfully.");
+        console.log("✅ All tables, pricing, and indexes created successfully!");
     } catch (error) {
         await client.query("ROLLBACK");
         console.error("❌ Migration failed:", error);
