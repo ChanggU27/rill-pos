@@ -29,7 +29,7 @@ export default function ContainerPie({ metrics, dateFilter }: ContainerPieProps)
               />
             )}
           </div>
-          <p className="text-[11px] text-sky-400 mt-0.5">
+          <p className="text-[11px] text-neutral-500 mt-0.5">
             Slim faucet vs Round dispenser volume
           </p>
         </div>

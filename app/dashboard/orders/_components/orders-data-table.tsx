@@ -93,7 +93,7 @@ export default function OrdersTable({ orders }: OrdersTableProps) {
             <h2 className="text-xs font-semibold uppercase tracking-wider text-neutral-900">
               Order History
             </h2>
-            <p className="text-[11px] text-sky-400">
+            <p className="text-[11px] text-neutral-500">
               Recent station orders &amp; transactions
             </p>
           </div>

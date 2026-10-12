@@ -396,7 +396,7 @@ export default function RevenueComparisonChart({
               </span>
             )}
           </div>
-          <p className="text-[11px] text-sky-400 whitespace-nowrap overflow-hidden text-ellipsis">
+          <p className="text-[11px] text-neutral-500 whitespace-nowrap overflow-hidden text-ellipsis">
             Period-over-period sales performance comparison
           </p>
         </div>

@@ -11,7 +11,7 @@ export default function DashboardLayout({
       <SideNav />
 
       {/* Main Viewport */}
-      <main className="grow p-3 pb-16 sm:p-4 sm:pb-16 md:overflow-y-auto md:p-3.5 md:pb-2 bg-white">
+      <main className="grow p-3 pt-16 pb-16 sm:p-4 sm:pt-16 sm:pb-16 md:overflow-y-auto md:p-3.5 md:pt-3.5 md:pb-2 bg-white">
         {children}
       </main>
     </div>

@@ -21,7 +21,7 @@ import {
   Cog6ToothIcon
 } from "@heroicons/react/24/outline";
 import { logoutUser } from "@/lib/actions";
-import { Droplets } from "lucide-react";
+import Image from "next/image";
 
 
 const navLinks = [
@@ -96,26 +96,33 @@ export default function SideNav() {
       >
         <div>
           {/* Brand Wordmark Header */}
-          <div className="h-16 flex items-center justify-between px-3  border-b border-neutral-200 bg-white">
-            <div className="flex items-center gap-2">
-              <Droplets className="w-6 h-6 text-neutral-900" />
-              <div className="flex flex-col">
-                <div className="flex items-center gap-1.5">
-                  <span className="font-extrabold text-base tracking-tight text-neutral-900 leading-none">
-                    RILL
-                  </span>
-                  <span className="text-[9px] font-mono font-semibold uppercase tracking-wider text-neutral-600 bg-neutral-100 border border-neutral-200/80 px-1 py-0.5 rounded leading-none">
-                    POS
-                  </span>
-                </div>
-                <span className="text-[10px] font-medium text-sky-600 tracking-tight mt-0.5">
-                  Station Terminal
-                </span>
-              </div>
-            </div>
+          <div className="h-16 flex items-center justify-between px-3.5 border-b border-neutral-200 bg-white">
+            {/* Logo Link */}
+            <Link
+              href="/dashboard"
+              className="flex items-center flex-1 min-w-0 mr-2"
+              aria-label="Rill Dashboard"
+            >
+              <Image
+                src="/rill-llogo.png"
+                alt="Rill Logo"
+                width={160}
+                height={52}
+                className="w-36 h-auto object-contain object-left"
+                priority
+              />
+            </Link>
 
-            {/* Live Clock beside RILL */}
-            <StationClock />
+            {/* Station Telemetry Widget */}
+            <div className="shrink-0 flex items-center gap-2 pl-2.5 border-l border-neutral-200/80">
+              <StationClock />
+              <span
+                className="relative flex h-2 w-2 shrink-0"
+                title="Station Online"
+                aria-label="Station Online"
+              >
+              </span>
+            </div>
           </div>
 
 
@@ -131,7 +138,7 @@ export default function SideNav() {
                   className={cn(
                     "flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-neutral-400",
                     isActive
-                      ? "bg-gray-200 text-sky-500 font-semibold"
+                      ? "bg-gray-200 text-[#0e3b64] font-semibold"
                       : "text-neutral-700 hover:bg-gray-200 hover:text-neutral-900"
                   )}
                 >
@@ -159,18 +166,33 @@ export default function SideNav() {
       </nav>
 
       {/* Mobile Top Brand Header */}
-      <header className="md:hidden sticky top-0 z-40 flex items-center justify-between px-3.5 py-2.5 bg-white/95 backdrop-blur-md border-b border-neutral-200">
-        <div className="flex items-center gap-2">
-          <Droplets className="w-5 h-5 text-neutral-900" />
-          <span className="font-extrabold text-base tracking-tight text-neutral-900 leading-none">
-            RILL
-          </span>
-          <span className="text-[9px] font-mono font-semibold uppercase tracking-wider text-neutral-600 bg-neutral-100 border border-neutral-200/80 px-1.5 py-0.5 rounded">
-            POS
+      <header className="md:hidden fixed top-0 inset-x-0 z-40 h-14 flex items-center justify-between px-3.5 bg-white border-b border-neutral-200">
+        <Link
+          href="/dashboard"
+          className="flex items-center flex-1 min-w-0 mr-2"
+          aria-label="Rill Dashboard"
+        >
+          <Image
+            src="/rill-llogo.png"
+            alt="Rill Logo"
+            width={160}
+            height={48}
+            className="w-36 h-auto object-contain object-left"
+            priority
+          />
+
+        </Link>
+
+        {/* Station Telemetry Widget */}
+        <div className="shrink-0 flex items-center gap-2 pl-2 border-l border-neutral-200/80">
+          <StationClock />
+          <span
+            className="relative flex h-2 w-2 shrink-0"
+            title="Station Online"
+            aria-label="Station Online"
+          >
           </span>
         </div>
-        {/* Live Clock */}
-        <StationClock />
       </header>
 
       {/* Mobile Bottom Navigation Bar */}
@@ -189,7 +211,7 @@ export default function SideNav() {
               className={cn(
                 "flex flex-col items-center justify-center flex-1 py-1 text-[10px] font-medium transition-colors",
                 isActive
-                  ? "text-sky-500 font-semibold"
+                  ? "text-[#0e3b64] font-semibold"
                   : "text-neutral-500 hover:text-neutral-900"
               )}
             >

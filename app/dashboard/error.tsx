@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect } from "react";
-import { Droplets } from "lucide-react";
+import Image from "next/image";
 import Link from "next/link";
 
 interface ErrorProps {
@@ -17,15 +17,21 @@ export default function DashboardError({ error, reset }: ErrorProps) {
 
   return (
     <div className="min-h-[480px] h-full flex flex-col items-center justify-center px-6 text-center antialiased">
-      <div className="flex items-center gap-2 mb-4">
-        <Droplets className="w-7 h-7" />
-        <span className="font-extrabold text-lg tracking-tight text-neutral-900 leading-none">
-          RILL
-        </span>
-        <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-neutral-600 bg-neutral-100 border border-neutral-200/80 px-1.5 py-0.5 rounded">
-          POS
-        </span>
-      </div>
+      <Link
+        href="/dashboard"
+        className="flex items-center justify-center"
+        aria-label="Rill Dashboard"
+      >
+        <Image
+          src="/rill-llogo.png"
+          alt="Rill Logo"
+          width={160}
+          height={52}
+          className="w-36 h-auto object-contain"
+          priority
+        />
+
+      </Link>
 
       <span className="text-xs font-bold uppercase tracking-wider text-red-600">
         Error Encountered

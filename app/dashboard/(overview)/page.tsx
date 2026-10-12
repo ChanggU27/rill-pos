@@ -16,6 +16,7 @@ export const metadata: Metadata = {
 };
 
 export default async function DashboardPage() {
+
   const [metrics, orders, customers, weeklyRevenue, inventory, pricing] =
     await Promise.all([
       fetchPosDashboardData(),

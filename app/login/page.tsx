@@ -6,7 +6,7 @@ import { Eye, EyeOff } from "lucide-react";
 import { useRouter, useSearchParams } from "next/navigation";
 import { loginUser } from "@/lib/actions";
 
-import { Droplets } from "lucide-react";
+import Image from "next/image";
 
 function safeRedirect(next: string | null): string {
   if (!next) return "/dashboard";
@@ -60,24 +60,25 @@ function LoginContent() {
     <div className="min-h-screen w-full flex items-center justify-center bg-neutral-50/70 p-4">
       <div className="w-full max-w-sm sm:max-w-md bg-white rounded-xl border border-neutral-200 shadow-xs p-6 sm:p-8 space-y-6">
         {/* Brand Header */}
-        <div className="space-y-1">
-          <div className="flex items-center gap-2">
-            <Droplets className="w-7 h-7" />
-            <span className="font-extrabold text-xl tracking-tight text-neutral-900 leading-none">
-              RILL
-            </span>
-            <span className="text-[10px] font-mono font-semibold uppercase tracking-wider text-neutral-600 bg-neutral-100 border border-neutral-200 px-1.5 py-0.5 rounded">
-              POS
-            </span>
+        <div className="flex flex-col items-center text-center">
+          <div className="flex items-center">
+            <Image
+              src="/rill-llogo.png"
+              alt="Rill Logo"
+              width={160}
+              height={52}
+              className="w-36 h-auto object-contain object-left"
+              priority
+            />
           </div>
-          <h1 className="text-xl font-bold tracking-tight text-neutral-900 pt-2">
+          <h1 className="text-xl font-bold tracking-tight text-neutral-900">
             Sign in to your account
           </h1>
         </div>
 
         {/* Error Alert */}
         {error && (
-          <div className="rounded-lg bg-rose-50 border border-rose-200 p-3 text-xs text-rose-700 font-medium animate-in fade-in duration-150">
+          <div className="rounded-lg bg-rose-50 border border-rose-200 p-3 text-xs text-rose-700 font-medium animate-in fade-in duration-150 text-center">
             {error}
           </div>
         )}
@@ -97,7 +98,6 @@ function LoginContent() {
               type="text"
               required
               autoFocus
-              placeholder="Username123"
               value={username}
               onChange={(e) => setUsername(e.target.value)}
               className="h-10 w-full rounded-lg border border-neutral-300 px-3 text-sm text-neutral-900 transition-colors placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900"
@@ -119,7 +119,6 @@ function LoginContent() {
                 id="password"
                 type={showPassword ? "text" : "password"}
                 required
-                placeholder="••••••••"
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 className="h-10 w-full rounded-lg border border-neutral-300 pl-3 pr-10 text-sm text-neutral-900 transition-colors placeholder:text-neutral-400 focus:outline-none focus:border-neutral-900 focus:ring-1 focus:ring-neutral-900"
@@ -169,7 +168,7 @@ function LoginContent() {
     </div>
   );
 }
-
+""
 export default function LoginPage() {
   return (
     <React.Suspense

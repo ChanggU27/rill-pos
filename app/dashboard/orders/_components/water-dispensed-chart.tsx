@@ -387,7 +387,7 @@ export default function WaterDispensedChart({
             )}
           </div>
 
-          <p className="text-[11px] text-sky-400">
+          <p className="text-[11px] text-neutral-500">
             Total volume & flow velocity
           </p>
         </div>
@@ -455,8 +455,8 @@ export default function WaterDispensedChart({
                   dateFilter === "all"
                     ? 5
                     : chartData.categories.length > 12
-                    ? 6
-                    : undefined,
+                      ? 6
+                      : undefined,
                 labels: {
                   style: { colors: "#94a3b8", fontSize: "10px" },
                   rotate: 0,
