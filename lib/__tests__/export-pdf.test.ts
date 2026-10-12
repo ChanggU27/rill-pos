@@ -28,6 +28,7 @@ vi.mock("jspdf", () => {
       setLineWidth = mockSetLineWidth;
       setFillColor = mockSetFillColor;
       rect = mockRect;
+      addImage = vi.fn();
       save = mockSave;
     },
   };

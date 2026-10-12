@@ -2,6 +2,7 @@ import jsPDF from "jspdf";
 import autoTable from "jspdf-autotable";
 import type { Order, StationPricing } from "./definitions";
 import { PRICING } from "./definitions";
+import { RILL_LOGO_BASE64 } from "./logo-base64";
 
 interface AutoTableDoc extends jsPDF {
   lastAutoTable: { finalY: number };
@@ -65,15 +66,29 @@ export function generateLedgerPDF(
     }
 
     // --- 1. PROFESSIONAL HEADER ---
-    doc.setFont("helvetica", "bold");
-    doc.setFontSize(22);
-    doc.setTextColor(15, 23, 42); // Slate 900
-    doc.text("RILL POS", 14, 22);
+    const logoHeight = 19;
+    const logoWidth = logoHeight * (600 / 334);
+
+    try {
+      if (typeof doc.addImage === "function") {
+        doc.addImage(RILL_LOGO_BASE64, "PNG", 14, 7, logoWidth, logoHeight);
+      } else {
+        doc.setFont("helvetica", "bold");
+        doc.setFontSize(22);
+        doc.setTextColor(15, 23, 42); // Slate 900
+        doc.text("RILL POS", 14, 22);
+      }
+    } catch {
+      doc.setFont("helvetica", "bold");
+      doc.setFontSize(22);
+      doc.setTextColor(15, 23, 42); // Slate 900
+      doc.text("RILL POS", 14, 22);
+    }
 
     doc.setFont("helvetica", "normal");
-    doc.setFontSize(10);
+    doc.setFontSize(9.5);
     doc.setTextColor(100, 116, 139); // Slate 500
-    doc.text("Executive Sales & Operations Summary", 14, 28);
+    doc.text("Executive Sales & Operations Summary", 14, 27);
 
     // Right-aligned Metadata
     doc.setFontSize(10);
@@ -81,10 +96,10 @@ export function generateLedgerPDF(
     doc.text("Period: " + displayPeriod, pageWidth - 14, 22, { align: "right" });
     doc.text(
       "Generated: " +
-        new Date().toLocaleString("en-PH", {
-          dateStyle: "medium",
-          timeStyle: "short",
-        }),
+      new Date().toLocaleString("en-PH", {
+        dateStyle: "medium",
+        timeStyle: "short",
+      }),
       pageWidth - 14,
       28,
       { align: "right" }
