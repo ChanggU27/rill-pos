@@ -4,9 +4,7 @@ import { InventoryMetricsRibbon } from "./_components/inventory-metrics-ribbon";
 import { InventoryView } from "./_components/inventory-view";
 
 export const metadata: Metadata = {
-  title: "Inventory | Rill POS",
-  description:
-    "Live physical stock inventory, automatic POS deductions, and restock audits."
+  title: "Inventory",
 };
 
 export default async function InventoryPage() {

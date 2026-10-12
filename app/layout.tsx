@@ -19,6 +19,9 @@ export const metadata: Metadata = {
   icons: {
     icon: "/icon.svg",
   },
+  verification: {
+    google: "lHiqAb2Wz3CC79Cij9N9rczBcGPCNtBhPKqJOY5zuuA"
+  },
 };
 
 export default function RootLayout({
@@ -34,3 +37,4 @@ export default function RootLayout({
     </html>
   );
 }
+

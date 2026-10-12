@@ -125,7 +125,6 @@ export function PricingPinModal({
               type="password"
               inputMode="numeric"
               maxLength={6}
-              placeholder="••••"
               value={pin}
               onChange={(e) => {
                 setPin(e.target.value);

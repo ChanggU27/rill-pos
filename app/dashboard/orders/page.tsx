@@ -3,7 +3,7 @@ import OrdersLedger from "./_components/orders-ledger-view";
 import { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "Orders Ledger | Rill POS"
+  title: "Orders Ledger"
 };
 
 export default async function OrdersPage() {

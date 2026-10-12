@@ -12,7 +12,7 @@ import QuickRefillPad from "./_components/refill-pad";
 import type { Metadata } from "next";
 
 export const metadata: Metadata = {
-  title: "POS Terminal | Rill POS"
+  title: "POS Terminal"
 };
 
 export default async function DashboardPage() {

@@ -3,7 +3,7 @@ import { fetchCustomersWithStats } from "@/lib/data";
 import CustomersTable from "./_components/customers-table";
 
 export const metadata: Metadata = {
-  title: "Customers | Rill POS"
+  title: "Customers"
 };
 
 export default async function CustomersPage() {

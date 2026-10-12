@@ -97,8 +97,7 @@ export function AuthPinModal({
             </label>
             <input
               type="password"
-              maxLength={4}
-              placeholder="••••"
+              maxLength={6}
               value={pin}
               onChange={(e) => {
                 setPin(e.target.value);

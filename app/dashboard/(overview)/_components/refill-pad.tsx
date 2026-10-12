@@ -308,7 +308,7 @@ export default function RefillPad({
 
         {/* Refill Steppers */}
         {/* SCROLLABLE PRODUCTS ZONE */}
-        <div className="flex-1 overflow-y-auto p-3 space-y-3.5 min-h-0 overscroll-contain">
+        <div className="flex-1 p-3 space-y-3.5 min-h-0">
           {/* Water Refills */}
           <div className="space-y-1.5">
             <div className="flex items-center justify-between">
