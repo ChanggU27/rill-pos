@@ -1,6 +1,7 @@
 import "@/app/globals.css";
 import { Metadata } from "next";
 import { Inter } from "next/font/google";
+import { connection } from "next/server";
 
 const inter = Inter({
   subsets: ["latin"],
@@ -36,11 +37,13 @@ export const metadata: Metadata = {
 };
 
 
-export default function RootLayout({
+export default async function RootLayout({
   children
 }: {
   children: React.ReactNode;
 }) {
+  //Nonces are generated per request
+  await connection();
   return (
     <html lang="en" className={inter.variable}>
       <body className={`${inter.className} font-sans antialiased font-normal`}>

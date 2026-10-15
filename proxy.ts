@@ -33,9 +33,12 @@ export async function proxy(request: NextRequest) {
   // Generate per-request cryptographically random nonce for CSP
   const nonce = Buffer.from(crypto.randomUUID()).toString("base64");
   const isDev = process.env.NODE_ENV === "development";
-  // Next.js App Router requires unsafe-inline and unsafe-eval for React 19 hydration and streaming chunks
-  const scriptSrc = "'self' 'unsafe-inline' 'unsafe-eval'";
+
+  const scriptSrc = isDev
+    ? `'self' 'nonce-${nonce}' 'strict-dynamic' 'unsafe-eval'`
+    : `'self' 'nonce-${nonce}' 'strict-dynamic'`;
   const connectSrc = isDev ? "'self' ws: http:" : "'self' https: wss:";
+
   const csp = [
     "default-src 'self'",
     `script-src ${scriptSrc}`,
