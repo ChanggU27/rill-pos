@@ -97,7 +97,7 @@ Rill POS is a point-of-sale and operations dashboard for a water refilling stati
 
 ## Scripts
 
-> **Warning:** `pnpm seed`, `pnpm seed:3years`, `pnpm clear`, and `scripts/seed-one-year.mjs` truncate `orders`, `customers`, and `inventory_logs`. Always run seed, clear, and E2E tests against a **disposable database**, never production.
+> **Warning:** `pnpm seed`, `pnpm seed:3years`, and `pnpm clear` truncate `orders`, `customers`, and `inventory_logs`. Always run seed, clear, and E2E tests against a **disposable database**, never production.
 
 | Command | Underlying Command | Notes |
 | --- | --- | --- |
@@ -113,8 +113,7 @@ Rill POS is a point-of-sale and operations dashboard for a water refilling stati
 
 Other scripts in `scripts/` (not in `package.json`):
 
-- `scripts/seed-one-year.mjs` — **Destructive** (truncates the same tables). Generates 3 years of orders despite its filename.
-- `scripts/seed-30-days.mjs` — Appends 30 days of orders without truncating. Does not load `.env.local`, so `DATABASE_URL` must already be exported in the shell.
+- `scripts/seed-30-days.mjs` — Appends 30 days of orders without truncating.
 
 ## Running Tests
 
