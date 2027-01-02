@@ -5,8 +5,7 @@ import { getSession } from "../session";
 import { CustomerSchema } from "../definitions";
 import type { ActionResult } from "../definitions";
 import z from "zod";
-import { authorizePinAction, revalidateDashboard, verifyAdminPin } from "./utils";
-import { pinRateLimiter } from "../rate-limit";
+import { authorizePinAction, revalidateDashboard } from "./utils";
 
 export type CreateCustomerInput = z.infer<typeof CustomerSchema>;
 

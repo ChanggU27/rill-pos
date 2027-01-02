@@ -5,8 +5,7 @@ import { getSession } from "../session";
 import type { ActionResult, InventoryLog } from "../definitions";
 import { fetchInventoryLogs } from "../data";
 import z from "zod";
-import { authorizePinAction, revalidateDashboard, verifyAdminPin } from "./utils";
-import { pinRateLimiter } from "../rate-limit";
+import { authorizePinAction, revalidateDashboard } from "./utils";
 
 const updateInventoryStockSchema = z.object({
   itemId: z.string().trim().min(1, "Item ID is required."),

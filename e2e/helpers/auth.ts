@@ -6,9 +6,14 @@ export async function loginAsAdmin(page: Page) {
   // If already logged in (active cookie), skip
   if (page.url().includes("/dashboard")) return;
 
-  // Fill in your credentials (adjust username/password to your local account)
-  await page.getByPlaceholder(/username/i).fill("admin@1");
-  await page.getByPlaceholder(/••••/i).fill("admin@0123");
+  const username = process.env.E2E_USERNAME;
+  const password = process.env.E2E_PASSWORD;
+  if (!username || !password) {
+    throw new Error("E2E_USERNAME and E2E_PASSWORD must be set.");
+  }
+
+  await page.getByLabel(/username/i).fill(username);
+  await page.getByLabel(/^password$/i).fill(password);
 
   await page.getByRole("button", { name: /sign in/i }).click();
 

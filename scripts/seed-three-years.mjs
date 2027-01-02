@@ -274,7 +274,8 @@ const SAMPLE_CUSTOMERS = [
 ];
 
 const PRICING = {
-  refill: 35,
+  refillDelivery: 30,
+  refillWalkIn: 15,
   containers: {
     round: 150,
     slim: 150
@@ -463,16 +464,20 @@ async function seedThreeYears() {
           }
         }
 
+        const orderType = Math.random() > 0.2 ? "delivery" : "walk_in";
+        const refillRate =
+          orderType === "walk_in"
+            ? PRICING.refillWalkIn
+            : PRICING.refillDelivery;
         const totalAmount =
-          roundRefill * PRICING.refill +
-          slimRefill * PRICING.refill +
+          roundRefill * refillRate +
+          slimRefill * refillRate +
           newRound * PRICING.containers.round +
           newSlim * PRICING.containers.slim +
           bottled500ml * PRICING.bottledWater.size500ml +
           bottled1l * PRICING.bottledWater.size1L;
 
         const paymentMethod = Math.random() > 0.35 ? "cash" : "online";
-        const orderType = Math.random() > 0.2 ? "delivery" : "pickup";
         const waterType = "mineral";
 
         let paymentStatus = "paid";

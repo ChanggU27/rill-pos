@@ -11,7 +11,8 @@
     "clear": "node scripts/clear-data.mjs",
     "seed": "node scripts/seed-three-years.mjs",
     "seed:3years": "node scripts/seed-three-years.mjs",
-    "db:migrate": "node scripts/migrate.mjs"
+    "db:migrate": "node scripts/migrate.mjs",
+    "user:create": "node scripts/create-user.mjs"
   },
   "dependencies": {
     "@base-ui/react": "^1.8.0",

@@ -1,4 +1,13 @@
+import fs from "node:fs";
 import { Pool } from "@neondatabase/serverless";
+
+if (typeof process.loadEnvFile === "function") {
+  if (fs.existsSync(".env.local")) {
+    process.loadEnvFile(".env.local");
+  } else if (fs.existsSync(".env")) {
+    process.loadEnvFile(".env");
+  }
+}
 
 const pool = new Pool({ connectionString: process.env.DATABASE_URL });
 
@@ -67,7 +76,7 @@ async function seed30Days() {
         const safeRound =
           roundRefill === 0 && slimRefill === 0 ? 2 : roundRefill;
 
-        const totalAmount = safeRound * 35 + slimRefill * 35;
+        const totalAmount = safeRound * 30 + slimRefill * 30;
         const paymentMethod = Math.random() > 0.3 ? "cash" : "online";
         const isPaid = Math.random() > 0.1; // 90% paid, 10% unpaid credit
         const paymentStatus = isPaid ? "paid" : "unpaid";
@@ -76,15 +85,17 @@ async function seed30Days() {
         await client.query(
           `INSERT INTO orders (
             customer_id, order_type, water_type, round_refill_qty, slim_refill_qty,
-            new_round_qty, new_slim_qty, total_amount, payment_method,
-            payment_status, status, created_at, updated_at
-          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $12)`,
+            new_round_qty, new_slim_qty, bottled_500ml_qty, bottled_1l_qty,
+            total_amount, payment_method, payment_status, status, created_at, updated_at
+          ) VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13, $14, $14)`,
           [
             customer.id,
             "delivery",
-            "purified",
+            "mineral",
             safeRound,
             slimRefill,
+            0,
+            0,
             0,
             0,
             totalAmount,
