@@ -57,20 +57,13 @@ Rill POS is a point-of-sale and operations dashboard for a water refilling stati
 
 4. **Create the first login user**
 
-   There is no signup route or user-seeding script. From the project root, after `pnpm install`, generate a `bcryptjs` hash:
+   Set `USER_NAME`, `USER_USERNAME`, `USER_EMAIL`, and `USER_PASSWORD` in your shell (or temporarily in `.env.local`), then run:
 
    ```bash
-   node -e "console.log(require('bcryptjs').hashSync('your-password', 12))"
+   pnpm user:create
    ```
 
-   > This command saves the password in your shell history—do not reuse a real password here.
-
-   Insert the user into `users` with a **lowercase** `username` (login trims and lowercases input):
-
-   ```sql
-   INSERT INTO users (name, username, email, password)
-   VALUES ('Admin', 'admin', 'admin@example.com', '<paste-hash-here>');
-   ```
+   `scripts/create-user.mjs` lowercases the username, hashes the password with `bcryptjs` (cost `12`), and inserts into `users` with `ON CONFLICT (username) DO NOTHING`.
 
 5. **(Optional) Seed sample data**
 
@@ -94,6 +87,10 @@ Rill POS is a point-of-sale and operations dashboard for a water refilling stati
 | `ADMIN_PIN` | Yes (for PIN-guarded actions) | 4–8 digit numeric PIN required to cancel or revert orders, delete customers, overwrite inventory stock, and update prices. |
 | `UPSTASH_REDIS_REST_URL` | **Yes in production** (optional in dev) | Upstash Redis REST URL for login and PIN rate limiting. Without it, rate limiting fails open and allows unlimited password and PIN guesses. |
 | `UPSTASH_REDIS_REST_TOKEN` | **Yes in production** (optional in dev) | Upstash Redis REST token paired with `UPSTASH_REDIS_REST_URL`. |
+| `DEMO_MODE` | No (demo deployment only) | Set to `"true"` on a separate demo deployment to enable the one-click **Try Demo** button, demo banner, and PIN hints. Leave unset in production. |
+| `DEMO_PIN_HINT` | No (demo deployment only) | Public throwaway PIN displayed inside PIN authorization modals when `DEMO_MODE="true"`. |
+| `E2E_USERNAME` | For Playwright E2E | Login username read by `e2e/helpers/auth.ts`. |
+| `E2E_PASSWORD` | For Playwright E2E | Login password read by `e2e/helpers/auth.ts`. |
 
 ## Scripts
 
@@ -107,6 +104,7 @@ Rill POS is a point-of-sale and operations dashboard for a water refilling stati
 | `pnpm lint` | `eslint` | Runs ESLint. |
 | `pnpm test` | `vitest run` | Runs unit tests in `lib/__tests__/**/*.test.ts`. |
 | `pnpm db:migrate` | `node scripts/migrate.mjs` | Creates tables, indexes, constraints, and default rows. Drops and recreates `orders_order_type_check`. |
+| `pnpm user:create` | `node scripts/create-user.mjs` | Creates a user from `USER_NAME`, `USER_USERNAME`, `USER_EMAIL`, and `USER_PASSWORD` (`ON CONFLICT DO NOTHING`). |
 | `pnpm seed` | `node scripts/seed-three-years.mjs` | **Destructive**: truncates `orders`, `customers`, and `inventory_logs`, then inserts 55 customers and 3 years of orders. Preserves `users`. |
 | `pnpm seed:3years` | `node scripts/seed-three-years.mjs` | Alias for `pnpm seed`. **Destructive**. |
 | `pnpm clear` | `node scripts/clear-data.mjs` | **Destructive**: truncates `orders`, `customers`, and `inventory_logs`, and resets `inventory` stock to defaults (`50`, `30`, `120`, `60`). Preserves `users`. |

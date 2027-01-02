@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { deleteCustomer } from "@/lib/actions";
+import { DemoPinHint } from "@/components/shared/demo-context";
 import { cn } from "@/lib/utils";
 import { TrashIcon } from "@heroicons/react/24/outline";
 
@@ -111,6 +112,7 @@ export default function DeleteCustomerModal({
             <label className="text-xs font-semibold block text-neutral-700">
               Enter Admin PIN to Confirm
             </label>
+            <DemoPinHint />
             <input
               type="password"
               inputMode="numeric"

@@ -14,7 +14,7 @@ export {
   type UpdateCustomerInput
 } from "./actions/customers";
 
-export { loginUser, logoutUser, type LoginInput } from "./actions/auth";
+export { loginUser, loginDemoUser, logoutUser, type LoginInput } from "./actions/auth";
 
 export {
   updateInventoryStock,

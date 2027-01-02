@@ -13,6 +13,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { cancelOrder, revertOrderToUnpaid } from "@/lib/actions";
+import { DemoPinHint } from "@/components/shared/demo-context";
 import { cn } from "@/lib/utils";
 
 interface AuthPinModalProps {
@@ -95,6 +96,7 @@ export function AuthPinModal({
             <label className="text-xs font-semibold block">
               Enter Admin PIN
             </label>
+            <DemoPinHint />
             <input
               type="password"
               maxLength={6}

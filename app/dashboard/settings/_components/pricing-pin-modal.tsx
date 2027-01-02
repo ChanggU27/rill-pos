@@ -12,6 +12,7 @@ import {
   DialogHeader,
   DialogTitle,
 } from "@/components/ui/dialog";
+import { DemoPinHint } from "@/components/shared/demo-context";
 import { cn } from "@/lib/utils";
 
 interface ChangedPriceItem {
@@ -121,6 +122,7 @@ export function PricingPinModal({
             <label className="text-xs font-semibold block text-neutral-700">
               Enter Admin PIN to Confirm
             </label>
+            <DemoPinHint />
             <input
               type="password"
               inputMode="numeric"

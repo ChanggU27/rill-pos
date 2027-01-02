@@ -11,6 +11,7 @@ import {
     DialogHeader,
     DialogTitle,
 } from "@/components/ui/dialog";
+import { DemoPinHint } from "@/components/shared/demo-context";
 import { cn } from "@/lib/utils";
 
 interface InventoryPinModalProps {
@@ -101,6 +102,7 @@ export function InventoryPinModal({
                         <label className="text-xs font-semibold block text-neutral-700">
                             Enter Admin PIN
                         </label>
+                        <DemoPinHint />
                         <input
                             type="password"
                             inputMode="numeric"

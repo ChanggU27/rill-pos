@@ -89,6 +89,23 @@ export async function loginUser(
 }
 
 
+export async function loginDemoUser(): Promise<
+  ActionResult<{ userId: string }>
+> {
+  if (process.env.DEMO_MODE !== "true") {
+    return { success: false, error: "Demo login is disabled." };
+  }
+
+  const demoUser = {
+    id: "demo-user",
+    username: "demo",
+    name: "Demo User",
+  };
+
+  await createSessionCookie(demoUser, false);
+  return { success: true, data: { userId: demoUser.id } };
+}
+
 export async function logoutUser(): Promise<void> {
   await destroySessionCookie();
   revalidateDashboard();
