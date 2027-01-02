@@ -49,9 +49,14 @@ export function OrderQueueCard({
       {/* Left: Customer Info & Line Item Badges */}
       <div className="min-w-0 flex-1 flex flex-wrap items-center gap-x-4 gap-y-2">
         <div className="min-w-0">
-          <span className="font-semibold text-sm truncate block text-neutral-900">
-            {order.customer_name || "Walk-in Customer"}
-          </span>
+          <div className="flex items-center gap-2">
+            <span className="font-semibold text-sm truncate block text-neutral-900">
+              {order.customer_name || "Walk-in Customer"}
+            </span>
+            <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold uppercase border border-neutral-200 bg-neutral-100 text-neutral-700">
+              {order.order_type === "walk_in" ? "Walk-in" : "Delivery"}
+            </span>
+          </div>
 
           <div className="text-xs text-neutral-500 mt-0.5 flex items-center gap-1.5 whitespace-nowrap font-mono">
             <span>{formatDateTime(order.created_at)}</span>

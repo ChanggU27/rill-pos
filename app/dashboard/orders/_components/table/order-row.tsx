@@ -19,8 +19,13 @@ export function OrderTableRow({ order, onSelect }: OrderTableRowProps) {
         {formatDateTime(order.created_at)}
       </td>
       <td className="py-3 px-4">
-        <div className="font-semibold text-neutral-900">
-          {order.customer_name || "Walk-in Customer"}
+        <div className="flex items-center gap-1.5">
+          <span className="font-semibold text-neutral-900">
+            {order.customer_name || "Walk-in Customer"}
+          </span>
+          <span className="px-1.5 py-0.5 rounded text-[10px] font-semibold border border-neutral-200 bg-neutral-100 text-neutral-700">
+            {order.order_type === "walk_in" ? "Walk-in" : "Delivery"}
+          </span>
         </div>
         {order.customer_phone && (
           <div className="text-[11px] text-neutral-400 font-mono">
@@ -67,11 +72,10 @@ export function OrderTableRow({ order, onSelect }: OrderTableRowProps) {
       </td>
       <td className="py-3 px-4 text-center">
         <span
-          className={`inline-block uppercase font-mono text-[10px] font-medium px-2 py-0.5 rounded ${
-            order.payment_method === "online"
-              ? "text-blue-600 bg-blue-50"
-              : "text-emerald-600 bg-emerald-50"
-          }`}
+          className={`inline-block uppercase font-mono text-[10px] font-medium px-2 py-0.5 rounded ${order.payment_method === "online"
+            ? "text-blue-600 bg-blue-50"
+            : "text-emerald-600 bg-emerald-50"
+            }`}
         >
           {order.payment_method}
         </span>

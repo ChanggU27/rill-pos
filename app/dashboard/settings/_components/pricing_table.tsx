@@ -18,12 +18,20 @@ interface PricingItem {
 
 const DEFAULT_ITEMS: PricingItem[] = [
   {
-    id: "refill",
-    name: "5-Gallon Water Refill",
-    description: "Standard refill rate covering both Round and Slim containers",
+    id: "refill_delivery",
+    name: "5-Gallon Delivery Refill",
+    description: "Refill rate for dispatched delivery orders",
     category: "Refill",
     unit: "per refill",
-    currentPrice: PRICING.refill
+    currentPrice: PRICING.refillDelivery
+  },
+  {
+    id: "refill_walk_in",
+    name: "5-Gallon Walk-in Refill",
+    description: "Refill rate for counter walk-in customers",
+    category: "Refill",
+    unit: "per refill",
+    currentPrice: PRICING.refillWalkIn
   },
   {
     id: "round_container",
@@ -68,13 +76,20 @@ export default function PricingTable({ initialPricing }: PricingTableProps) {
 
   const [items, setItems] = useState<PricingItem[]>(() => [
     {
-      id: "refill",
-      name: "5-Gallon Water Refill",
-      description:
-        "Standard refill rate covering both Round and Slim containers",
+      id: "refill_delivery",
+      name: "5-Gallon Delivery Refill",
+      description: "Refill rate for dispatched delivery orders",
       category: "Refill",
       unit: "per refill",
-      currentPrice: initialPricing?.refill ?? 35
+      currentPrice: initialPricing?.refill_delivery ?? PRICING.refillDelivery
+    },
+    {
+      id: "refill_walk_in",
+      name: "5-Gallon Walk-in Refill",
+      description: "Refill rate for counter walk-in customers",
+      category: "Refill",
+      unit: "per refill",
+      currentPrice: initialPricing?.refill_walk_in ?? PRICING.refillWalkIn
     },
     {
       id: "round_container",
@@ -82,7 +97,7 @@ export default function PricingTable({ initialPricing }: PricingTableProps) {
       description: "New empty round container",
       category: "Container",
       unit: "per container",
-      currentPrice: initialPricing?.round_container ?? 150
+      currentPrice: initialPricing?.round_container ?? PRICING.containers.round
     },
     {
       id: "slim_container",
@@ -90,7 +105,7 @@ export default function PricingTable({ initialPricing }: PricingTableProps) {
       description: "New empty slim container",
       category: "Container",
       unit: "per container",
-      currentPrice: initialPricing?.slim_container ?? 150
+      currentPrice: initialPricing?.slim_container ?? PRICING.containers.slim
     },
     {
       id: "bottled_500ml",
@@ -98,7 +113,7 @@ export default function PricingTable({ initialPricing }: PricingTableProps) {
       description: "Grab-and-go 500ml mineral water",
       category: "Bottled Water",
       unit: "per bottle",
-      currentPrice: initialPricing?.bottled_500ml ?? 10
+      currentPrice: initialPricing?.bottled_500ml ?? PRICING.bottledWater.size500ml
     },
     {
       id: "bottled_1l",
@@ -106,17 +121,19 @@ export default function PricingTable({ initialPricing }: PricingTableProps) {
       description: "Grab-and-go 1-liter mineral water",
       category: "Bottled Water",
       unit: "per bottle",
-      currentPrice: initialPricing?.bottled_1l ?? 15
+      currentPrice: initialPricing?.bottled_1l ?? PRICING.bottledWater.size1L
     }
   ]);
 
   const [prices, setPrices] = useState<Record<string, number | "">>(() => ({
-    refill: initialPricing?.refill ?? 35,
-    round_container: initialPricing?.round_container ?? 150,
-    slim_container: initialPricing?.slim_container ?? 150,
-    bottled_500ml: initialPricing?.bottled_500ml ?? 10,
-    bottled_1l: initialPricing?.bottled_1l ?? 15
+    refill_delivery: initialPricing?.refill_delivery ?? PRICING.refillDelivery,
+    refill_walk_in: initialPricing?.refill_walk_in ?? PRICING.refillWalkIn,
+    round_container: initialPricing?.round_container ?? PRICING.containers.round,
+    slim_container: initialPricing?.slim_container ?? PRICING.containers.slim,
+    bottled_500ml: initialPricing?.bottled_500ml ?? PRICING.bottledWater.size500ml,
+    bottled_1l: initialPricing?.bottled_1l ?? PRICING.bottledWater.size1L
   }));
+
 
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -169,7 +186,8 @@ export default function PricingTable({ initialPricing }: PricingTableProps) {
     const res = await updateStationPrices({
       pin,
       prices: payloadPrices as Record<
-        | "refill"
+        | "refill_delivery"
+        | "refill_walk_in"
         | "round_container"
         | "slim_container"
         | "bottled_500ml"

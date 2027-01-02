@@ -15,12 +15,12 @@ vi.mock("../session", () => ({
 describe("Billing Math (calculateOrderTotal)", () => {
   it("should correctly calculate a mixed order", () => {
     const total = calculateOrderTotal({
-      roundRefillQty: 2, // 2 * 35 = 70
-      slimRefillQty: 1, // 1 * 35 = 35
+      roundRefillQty: 2, // 2 * 30 = 60
+      slimRefillQty: 1, // 1 * 30 = 30
       newRoundQty: 1, // 1 * 150 = 150
       newSlimQty: 0, // 0
     });
-    expect(total).toBe(255); // 70 + 35 + 150 = 255
+    expect(total).toBe(240); // 60 + 30 + 150 = 240
   });
   it("should return 0 for an empty order", () => {
     const total = calculateOrderTotal({

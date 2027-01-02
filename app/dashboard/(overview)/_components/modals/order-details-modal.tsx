@@ -1,7 +1,6 @@
 "use client";
 
-import * as React from "react";
-import type { Order } from "@/lib/definitions";
+import { PRICING, type Order, type StationPricing } from "@/lib/definitions";
 import { Button } from "@/components/ui/button";
 import {
   Dialog,
@@ -16,14 +15,24 @@ interface OrderDetailsModalProps {
   order: Order | null;
   isOpen: boolean;
   onClose: () => void;
+  pricing?: StationPricing;
 }
-
 export default function OrderDetailsModal({
   order,
   isOpen,
-  onClose
+  onClose,
+  pricing
 }: OrderDetailsModalProps) {
   if (!order) return null;
+
+  const isWalkIn = order.order_type === "walk_in";
+  const refillRate = isWalkIn
+    ? (pricing?.refill_walk_in ?? PRICING.refillWalkIn)
+    : (pricing?.refill_delivery ?? PRICING.refillDelivery);
+  const roundContainerRate = pricing?.round_container ?? PRICING.containers.round;
+  const slimContainerRate = pricing?.slim_container ?? PRICING.containers.slim;
+  const b500Rate = pricing?.bottled_500ml ?? PRICING.bottledWater.size500ml;
+  const b1lRate = pricing?.bottled_1l ?? PRICING.bottledWater.size1L;
 
   const formattedDate = new Date(order.created_at).toLocaleDateString("en-US", {
     month: "long",
@@ -53,8 +62,8 @@ export default function OrderDetailsModal({
                 </DialogDescription>
               </div>
             </div>
-            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-neutral-100 text-neutral-700 border border-neutral-200 uppercase tracking-wider">
-              Delivery
+            <span className="px-2 py-0.5 rounded text-[11px] font-semibold bg-neutral-100 text-neutral-700 border border-neutral-200">
+              {order.order_type === "walk_in" ? "Walk-in" : "Delivery"}
             </span>
           </div>
         </DialogHeader>
@@ -91,70 +100,67 @@ export default function OrderDetailsModal({
             {order.round_refill_qty > 0 && (
               <div className="flex items-center justify-between px-3 py-2">
                 <span className="text-neutral-700">
-                  <strong className="text-neutral-900">
-                    {order.round_refill_qty}×
-                  </strong>{" "}
-                  Round Refill
+                  <strong className="text-neutral-900">{order.round_refill_qty}×</strong> Round Refill
+                  <span className="text-neutral-400 text-[11px] ml-1.5">(@ ₱{refillRate})</span>
                 </span>
-                <span className="text-neutral-500 font-medium">5-Gallon</span>
+                <span className="font-semibold text-neutral-900">
+                  ₱{(order.round_refill_qty * refillRate).toLocaleString()}
+                </span>
               </div>
             )}
             {order.slim_refill_qty > 0 && (
               <div className="flex items-center justify-between px-3 py-2">
                 <span className="text-neutral-700">
-                  <strong className="text-neutral-900">
-                    {order.slim_refill_qty}×
-                  </strong>{" "}
-                  Slim Refill
+                  <strong className="text-neutral-900">{order.slim_refill_qty}×</strong> Slim Refill
+                  <span className="text-neutral-400 text-[11px] ml-1.5">(@ ₱{refillRate})</span>
                 </span>
-                <span className="text-neutral-500 font-medium">5-Gallon</span>
+                <span className="font-semibold text-neutral-900">
+                  ₱{(order.slim_refill_qty * refillRate).toLocaleString()}
+                </span>
               </div>
             )}
             {order.new_round_qty > 0 && (
               <div className="flex items-center justify-between px-3 py-2">
                 <span className="text-neutral-700">
-                  <strong className="text-neutral-900">
-                    {order.new_round_qty}×
-                  </strong>{" "}
-                  New Round Bottle
+                  <strong className="text-neutral-900">{order.new_round_qty}×</strong> New Round Container
+                  <span className="text-neutral-400 text-[11px] ml-1.5">(@ ₱{roundContainerRate})</span>
                 </span>
-                <span className="text-neutral-500 font-medium">Container</span>
+                <span className="font-semibold text-neutral-900">
+                  ₱{(order.new_round_qty * roundContainerRate).toLocaleString()}
+                </span>
               </div>
             )}
             {order.new_slim_qty > 0 && (
               <div className="flex items-center justify-between px-3 py-2">
                 <span className="text-neutral-700">
-                  <strong className="text-neutral-900">
-                    {order.new_slim_qty}×
-                  </strong>{" "}
-                  New Slim Bottle
+                  <strong className="text-neutral-900">{order.new_slim_qty}×</strong> New Slim Container
+                  <span className="text-neutral-400 text-[11px] ml-1.5">(@ ₱{slimContainerRate})</span>
                 </span>
-                <span className="text-neutral-500 font-medium">Container</span>
+                <span className="font-semibold text-neutral-900">
+                  ₱{(order.new_slim_qty * slimContainerRate).toLocaleString()}
+                </span>
               </div>
             )}
-            {/* [ADDED] Bottled Water line items */}
-            {Boolean(
-              order.bottled_500ml_qty && order.bottled_500ml_qty > 0
-            ) && (
+            {Boolean(order.bottled_500ml_qty && order.bottled_500ml_qty > 0) && (
               <div className="flex items-center justify-between px-3 py-2">
                 <span className="text-neutral-700">
-                  <strong className="text-neutral-900">
-                    {order.bottled_500ml_qty}×
-                  </strong>{" "}
-                  Bottled Water 500ml
+                  <strong className="text-neutral-900">{order.bottled_500ml_qty}×</strong> Bottled Water 500ml
+                  <span className="text-neutral-400 text-[11px] ml-1.5">(@ ₱{b500Rate})</span>
                 </span>
-                <span className="text-neutral-500 font-medium">Retail</span>
+                <span className="font-semibold text-neutral-900">
+                  ₱{((order.bottled_500ml_qty ?? 0) * b500Rate).toLocaleString()}
+                </span>
               </div>
             )}
             {Boolean(order.bottled_1L_qty && order.bottled_1L_qty > 0) && (
               <div className="flex items-center justify-between px-3 py-2">
                 <span className="text-neutral-700">
-                  <strong className="text-neutral-900">
-                    {order.bottled_1L_qty}×
-                  </strong>{" "}
-                  Bottled Water 1L
+                  <strong className="text-neutral-900">{order.bottled_1L_qty}×</strong> Bottled Water 1L
+                  <span className="text-neutral-400 text-[11px] ml-1.5">(@ ₱{b1lRate})</span>
                 </span>
-                <span className="text-neutral-500 font-medium">Retail</span>
+                <span className="font-semibold text-neutral-900">
+                  ₱{((order.bottled_1L_qty ?? 0) * b1lRate).toLocaleString()}
+                </span>
               </div>
             )}
           </div>
@@ -170,11 +176,10 @@ export default function OrderDetailsModal({
           <div className="flex items-center justify-between">
             <span className="text-neutral-500">Settlement Status:</span>
             <span
-              className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${
-                order.payment_status === "paid"
-                  ? "bg-green-100 text-green-800 border-green-300"
-                  : "bg-amber-100 text-amber-800 border-amber-300"
-              }`}
+              className={`px-2 py-0.5 rounded text-[11px] font-semibold border ${order.payment_status === "paid"
+                ? "bg-green-100 text-green-800 border-green-300"
+                : "bg-amber-100 text-amber-800 border-amber-300"
+                }`}
             >
               {order.payment_status === "paid" ? "Paid" : "Awaiting Rider"}
             </span>

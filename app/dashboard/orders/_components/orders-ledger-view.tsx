@@ -39,7 +39,14 @@ export interface LedgerMetrics {
   bottled500mlSold: number;
   bottled1LSold: number;
   totalBottlesSold: number;
+
+  // Channel breakdown
+  walkInRevenue: number;
+  deliveryRevenue: number;
+  walkInOrdersCount: number;
+  deliveryOrdersCount: number;
 }
+
 
 interface OrdersLedgerProps {
   initialOrders: Order[];
@@ -47,6 +54,8 @@ interface OrdersLedgerProps {
 }
 
 export function calculateLedgerMetrics(orders: Order[]): LedgerMetrics {
+
+
   const result = orders.reduce(
     (acc, order) => {
       const isCancelled = order.status === "cancelled";
@@ -78,6 +87,7 @@ export function calculateLedgerMetrics(orders: Order[]): LedgerMetrics {
       acc.totalGallons += (roundRefill + slimRefill) * 5 + bottleGallons;
       acc.ordersCount += 1;
 
+
       if (isPaid) {
         acc.grossRevenue += amount;
         if (order.payment_method === "cash") {
@@ -91,10 +101,22 @@ export function calculateLedgerMetrics(orders: Order[]): LedgerMetrics {
         acc.unpaidReceivables += amount;
       }
 
+      if (order.order_type === "walk_in") {
+        acc.walkInOrdersCount += 1;
+        if (isPaid) acc.walkInRevenue += amount;
+      } else {
+        acc.deliveryOrdersCount += 1;
+        if (isPaid) acc.deliveryRevenue += amount;
+      }
+
       return acc;
     },
     {
       grossRevenue: 0,
+      walkInRevenue: 0,
+      deliveryRevenue: 0,
+      walkInOrdersCount: 0,
+      deliveryOrdersCount: 0,
       cashCollected: 0,
       cashOrdersCount: 0,
       onlineOrdersCount: 0,

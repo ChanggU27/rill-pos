@@ -112,7 +112,8 @@ export function generateLedgerPDF(
 
     // --- 2. DATA AGGREGATION ---
     const rates: StationPricing = pricing ?? {
-      refill: PRICING.refill,
+      refill_delivery: PRICING.refillDelivery,
+      refill_walk_in: PRICING.refillWalkIn,
       round_container: PRICING.containers.round,
       slim_container: PRICING.containers.slim,
       bottled_500ml: PRICING.bottledWater.size500ml,
@@ -121,6 +122,8 @@ export function generateLedgerPDF(
 
     let totalOrders = 0;
     let grossRevenue = 0;
+    let refillRevenue = 0;
+
     let cashRevenue = 0;
     let onlineRevenue = 0;
     let cashOrdersCount = 0;
@@ -155,6 +158,8 @@ export function generateLedgerPDF(
 
       if (order.payment_status === "paid") {
         grossRevenue += amount;
+        const refillRate = order.order_type === "walk_in" ? rates.refill_walk_in : rates.refill_delivery;
+        refillRevenue += (orderRoundRefills + orderSlimRefills) * refillRate;
         if (order.payment_method === "cash") {
           cashRevenue += amount;
           cashOrdersCount++;
@@ -167,7 +172,6 @@ export function generateLedgerPDF(
       }
     });
 
-    const refillRevenue = (roundRefills + slimRefills) * rates.refill;
     const containerRevenue =
       newRound * rates.round_container + newSlim * rates.slim_container;
     const bottledRevenue =

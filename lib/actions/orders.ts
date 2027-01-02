@@ -8,7 +8,6 @@ import z from "zod";
 import { revalidateDashboard, authorizePinAction } from "./utils";
 import type { PoolClient } from "@neondatabase/serverless";
 import { fetchStationPricing } from "../data";
-import { pinRateLimiter } from "../rate-limit";
 
 interface RetailQuantities {
   roundQty?: number;
@@ -426,7 +425,7 @@ export async function createOrder(
   const totalAmount = calculateOrderTotal(input, pricing);
 
 
-  const orderType = "delivery";
+  const orderType = input.orderType ?? "delivery";
   const waterType = "mineral";
   const status = input.paymentStatus === "paid" ? "delivered" : "pending";
 
@@ -435,17 +434,30 @@ export async function createOrder(
   try {
     await client.query("BEGIN");
 
-    const customerCheck = await client.query<{ is_active: boolean }>(
-      "SELECT is_active FROM customers WHERE id = $1",
-      [input.customerId]
-    );
-    if (customerCheck.rowCount === 0 || !customerCheck.rows[0].is_active) {
-      await client.query("ROLLBACK").catch(() => { });
-      return {
-        success: false,
-        error: "Selected customer is inactive or does not exist.",
-      };
+    let customerIdToSave: string | null = null;
+    if (orderType === "delivery" || (orderType === "walk_in" && input.customerId)) {
+      const targetId = input.customerId;
+      if (!targetId) {
+        await client.query("ROLLBACK").catch(() => { });
+        return { success: false, error: "Please select a customer before creating an order." }
+      }
+
+      const customerCheck = await client.query<{ is_active: boolean }>(
+        "SELECT is_active FROM customers WHERE id = $1",
+        [targetId]
+      );
+
+      if (customerCheck.rowCount === 0 || !customerCheck.rows[0].is_active) {
+        await client.query("ROLLBACK").catch(() => { });
+        return {
+          success: false,
+          error: "Selected customer is inactive or does not exist.",
+        };
+      }
+      customerIdToSave = targetId;
     }
+
+
 
     const insertRes = await client.query<{ id: string }>(
       `INSERT INTO orders (
@@ -466,7 +478,7 @@ export async function createOrder(
       VALUES ($1, $2, $3, $4, $5, $6, $7, $8, $9, $10, $11, $12, $13)
       RETURNING id`,
       [
-        input.customerId,
+        customerIdToSave,
         orderType,
         waterType,
         input.roundRefillQty,

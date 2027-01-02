@@ -23,6 +23,7 @@ export function MetricsBar({
               <span className="text-[11px] font-semibold text-neutral-600 whitespace-nowrap">
                 Gross Revenue
               </span>
+
               {dateFilter !== "all" && (
                 <TrendBadge
                   current={metrics.grossRevenue}
@@ -36,9 +37,11 @@ export function MetricsBar({
             >
               {formatCurrency(metrics.grossRevenue)}
             </div>
-            <p className="text-[11px] text-neutral-500 mt-1 truncate">
-              {metrics.ordersCount.toLocaleString()} total orders
-            </p>
+            <div className="flex items-center gap-1.5 mt-1 text-[11px] text-neutral-500 truncate">
+              <span><strong>{metrics.walkInOrdersCount}</strong> Walk-in</span>
+              <span>·</span>
+              <span><strong>{metrics.deliveryOrdersCount}</strong> Delivery</span>
+            </div>
           </div>
 
           {/* Cash & Online Sub-breakdown */}

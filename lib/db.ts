@@ -3,7 +3,6 @@ import { Pool, types } from "@neondatabase/serverless";
 
 types.setTypeParser(1700, (val: string) => Number(val));
 
-
 const databaseUrl =
   process.env.DATABASE_URL_POOLED ||
   process.env.DATABASE_URL ||

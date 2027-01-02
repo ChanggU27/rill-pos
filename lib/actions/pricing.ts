@@ -1,14 +1,13 @@
 "use server";
 
 import pool from "../db";
-import { getSession } from "../session";
 import type { ActionResult } from "../definitions";
-import { authorizePinAction, revalidateDashboard, verifyAdminPin } from "./utils";
-import { pinRateLimiter } from "../rate-limit";
+import { authorizePinAction, revalidateDashboard } from "./utils";
 import { z } from "zod";
 
 const VALID_PRICING_KEYS = [
-  "refill",
+  "refill_delivery",
+  "refill_walk_in",
   "round_container",
   "slim_container",
   "bottled_500ml",

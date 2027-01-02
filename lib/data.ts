@@ -197,12 +197,18 @@ export async function fetchActiveOrders(limit = 150): Promise<Order[]> {
   try {
     const query = `
         SELECT
-        orders.id, orders.customer_id, customers.name AS customer_name, customers.phone AS customer_phone, customers.address AS customer_address,
+        orders.id, orders.customer_id, 
+        COALESCE(customers.name, 'Walk-in Customer') AS customer_name,
+        COALESCE(customers.phone, '') AS customer_phone,
+        COALESCE(
+          customers.address,
+          CASE WHEN orders.order_type = 'walk_in' THEN 'Station Counter / Walk-in' ELSE '' END
+          ) as customer_address,
           orders.order_type, orders.water_type, orders.round_refill_qty, orders.slim_refill_qty, orders.new_round_qty, orders.new_slim_qty,
           orders.bottled_500ml_qty, orders.bottled_1l_qty AS "bottled_1L_qty",
-            orders.total_amount, orders.payment_method, orders.payment_status, orders.status, orders.created_at, orders.updated_at
+          orders.total_amount, orders.payment_method, orders.payment_status, orders.status, orders.created_at, orders.updated_at
       FROM orders
-      INNER JOIN customers ON orders.customer_id = customers.id
+      LEFT JOIN customers ON orders.customer_id = customers.id
       ORDER BY orders.created_at DESC
       LIMIT $1;
         `;
@@ -216,19 +222,24 @@ export async function fetchActiveOrders(limit = 150): Promise<Order[]> {
 
 export async function fetchLedgerOrders(): Promise<Order[]> {
   await requireSession();
-
   try {
     const query = `
-        SELECT
-        orders.id, orders.customer_id, customers.name AS customer_name, customers.phone AS customer_phone, customers.address AS customer_address,
-          orders.order_type, orders.water_type, orders.round_refill_qty, orders.slim_refill_qty, orders.new_round_qty, orders.new_slim_qty,
-          orders.bottled_500ml_qty, orders.bottled_1l_qty AS "bottled_1L_qty",
-            orders.total_amount, orders.payment_method, orders.payment_status, orders.status, orders.created_at, orders.updated_at
+      SELECT
+        orders.id, orders.customer_id, 
+        COALESCE(customers.name, 'Walk-in Customer') AS customer_name,
+        COALESCE(customers.phone, '') AS customer_phone,
+        COALESCE(
+          customers.address,
+          CASE WHEN orders.order_type = 'walk_in' THEN 'Station Counter / Walk-in' ELSE '' END
+        ) AS customer_address,
+        orders.order_type, orders.water_type, orders.round_refill_qty, orders.slim_refill_qty, orders.new_round_qty, orders.new_slim_qty,
+        orders.bottled_500ml_qty, orders.bottled_1l_qty AS "bottled_1L_qty",
+        orders.total_amount, orders.payment_method, orders.payment_status, orders.status, orders.created_at, orders.updated_at
       FROM orders
-      INNER JOIN customers ON orders.customer_id = customers.id
+      LEFT JOIN customers ON orders.customer_id = customers.id
       ORDER BY orders.created_at DESC
       LIMIT 1000;
-        `;
+    `;
     const { rows } = await pool.query<Order>(query);
     return rows;
   } catch (error) {
@@ -236,6 +247,7 @@ export async function fetchLedgerOrders(): Promise<Order[]> {
     throw new Error("Failed to fetch ledger orders.");
   }
 }
+
 
 export async function fetchInventory(): Promise<InventoryItem[]> {
   await requireSession();
@@ -332,8 +344,10 @@ export async function fetchInventoryLogs(
 
 export async function fetchStationPricing(): Promise<StationPricing> {
   await requireSession();
+  
   const fallback: StationPricing = {
-    refill: PRICING.refill,
+    refill_delivery: PRICING.refillDelivery,
+    refill_walk_in: PRICING.refillWalkIn,
     round_container: PRICING.containers.round,
     slim_container: PRICING.containers.slim,
     bottled_500ml: PRICING.bottledWater.size500ml,
@@ -348,13 +362,14 @@ export async function fetchStationPricing(): Promise<StationPricing> {
     const priceMap = new Map(rows.map((r) => [r.id, Number(r.price)]));
 
     return {
-      refill: priceMap.get("refill") ?? fallback.refill,
-      round_container:
-        priceMap.get("round_container") ?? fallback.round_container,
+      refill_delivery: priceMap.get("refill_delivery") ?? fallback.refill_delivery,
+      refill_walk_in: priceMap.get("refill_walk_in") ?? fallback.refill_walk_in,
+      round_container: priceMap.get("round_container") ?? fallback.round_container,
       slim_container: priceMap.get("slim_container") ?? fallback.slim_container,
       bottled_500ml: priceMap.get("bottled_500ml") ?? fallback.bottled_500ml,
       bottled_1l: priceMap.get("bottled_1l") ?? fallback.bottled_1l
     };
+
   } catch (error) {
     console.error("Database Error [fetchStationPricing]:", error);
     throw new Error("Unable to retrieve current station pricing.");

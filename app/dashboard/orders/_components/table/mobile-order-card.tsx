@@ -79,11 +79,10 @@ export function OrderCard({ order, onSelect }: OrderCardProps) {
       {/* Footer: Channel & Amount */}
       <div className="flex items-center justify-between pt-1 border-t border-neutral-100 text-xs">
         <span
-          className={`inline-block uppercase font-mono text-[10px] font-medium px-2 py-0.5 rounded ${
-            order.payment_method === "online"
+          className={`inline-block uppercase font-mono text-[10px] font-medium px-2 py-0.5 rounded ${order.payment_method === "online"
               ? "text-blue-600 bg-blue-50"
               : "text-emerald-600 bg-emerald-50"
-          }`}
+            }`}
         >
           {order.payment_method}
         </span>

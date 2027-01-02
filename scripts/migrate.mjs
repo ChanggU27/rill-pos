@@ -3,39 +3,39 @@ import { Pool } from "@neondatabase/serverless";
 
 // Load environment variables if available locally
 if (typeof process.loadEnvFile === "function") {
-    if (fs.existsSync(".env.local")) {
-        process.loadEnvFile(".env.local");
-    } else if (fs.existsSync(".env")) {
-        process.loadEnvFile(".env");
-    }
+  if (fs.existsSync(".env.local")) {
+    process.loadEnvFile(".env.local");
+  } else if (fs.existsSync(".env")) {
+    process.loadEnvFile(".env");
+  }
 }
 
 const cliArg = process.argv.slice(2).find((arg) => arg.startsWith("postgres"));
 const connectionString =
-    cliArg ||
-    process.env.DATABASE_URL ||
-    process.env.DATABASE_URL_POOLED;
+  cliArg ||
+  process.env.DATABASE_URL ||
+  process.env.DATABASE_URL_POOLED;
 if (!connectionString) {
-    console.error("❌ Error: DATABASE_URL or connection string is required.");
-    process.exit(1);
+  console.error("Error: DATABASE_URL or connection string is required.");
+  process.exit(1);
 }
 
 try {
-    const urlObj = new URL(connectionString);
-    console.log(`📡 Target host: ${urlObj.host}`);
+  const urlObj = new URL(connectionString);
+  console.log(`📡 Target host: ${urlObj.host}`);
 } catch {
-    // ignore parse error if unusual format
+  // ignore parse error if unusual format
 }
 const pool = new Pool({ connectionString });
 
 
 async function migrate() {
-    const client = await pool.connect();
-    try {
-        console.log("🚀 Running database migration on target database...");
-        await client.query("BEGIN");
+  const client = await pool.connect();
+  try {
+    console.log("Running database migration on target database...");
+    await client.query("BEGIN");
 
-        await client.query(`
+    await client.query(`
       CREATE EXTENSION IF NOT EXISTS "uuid-ossp";
       CREATE EXTENSION IF NOT EXISTS pgcrypto;
 
@@ -117,7 +117,8 @@ async function migrate() {
 
       INSERT INTO station_pricing (id, price)
       VALUES
-        ('refill', 35),
+        ('refill_delivery', 30),
+        ('refill_walk_in', 15),
         ('round_container', 150),
         ('slim_container', 150),
         ('bottled_500ml', 10),
@@ -129,18 +130,21 @@ async function migrate() {
       CREATE INDEX IF NOT EXISTS idx_inventory_logs_item ON inventory_logs(item_id, created_at DESC);
       CREATE INDEX IF NOT EXISTS idx_orders_active_created ON orders (created_at DESC) WHERE status != 'cancelled';
       CREATE INDEX IF NOT EXISTS idx_orders_created_at ON orders(created_at DESC);
+
+      ALTER TABLE orders DROP CONSTRAINT IF EXISTS orders_order_type_check;
+      ALTER TABLE orders ADD CONSTRAINT orders_order_type_check CHECK (order_type IN ('delivery', 'walk_in'));
     `);
 
-        await client.query("COMMIT");
-        console.log("✅ All tables, pricing, and indexes created successfully!");
-    } catch (error) {
-        await client.query("ROLLBACK");
-        console.error("❌ Migration failed:", error);
-        process.exit(1);
-    } finally {
-        client.release();
-        await pool.end();
-    }
+    await client.query("COMMIT");
+    console.log("✅ All tables, pricing, and indexes created successfully!");
+  } catch (error) {
+    await client.query("ROLLBACK");
+    console.error("❌ Migration failed:", error);
+    process.exit(1);
+  } finally {
+    client.release();
+    await pool.end();
+  }
 }
 
 migrate();

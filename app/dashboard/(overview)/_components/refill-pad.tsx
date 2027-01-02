@@ -58,7 +58,8 @@ export default function RefillPad({
   }, [inventory]);
 
   const activePricing: StationPricing = pricing ?? {
-    refill: PRICING.refill,
+    refill_delivery: PRICING.refillDelivery,
+    refill_walk_in: PRICING.refillWalkIn,
     round_container: PRICING.containers.round,
     slim_container: PRICING.containers.slim,
     bottled_500ml: PRICING.bottledWater.size500ml,
@@ -180,14 +181,18 @@ export default function RefillPad({
     setIsConfirmOpen(true);
   };
 
-  const handleConfirmOrder = async () => {
+  const handleConfirmOrder = async (options: { orderType: "delivery" | "walk_in" }) => {
     setIsSubmitting(true);
     setFeedback(null);
+
+    // walk ins at counter are settled on the spot as paid
+    const finalPaymentStatus = options.orderType === "walk_in" ? "paid" : paymentStatus;
 
     try {
       const res = await createOrder({
         customerId,
         waterType: "mineral",
+        orderType: options.orderType,
         roundRefillQty: roundRefill,
         slimRefillQty: slimRefill,
         newRoundQty: newRound,
@@ -195,13 +200,16 @@ export default function RefillPad({
         bottled500mlQty: bottled500ml,
         bottled1LQty: bottled1L,
         paymentMethod,
-        paymentStatus
+        paymentStatus: finalPaymentStatus
       });
 
       if (res.success) {
         setIsConfirmOpen(false);
         handleReset();
-        setFeedback({ type: "success", message: "Order Confirmed!" });
+        setFeedback({
+          type: "success",
+          message: options.orderType === "walk_in" ? "Walk-in Order Confirmed!" : "Delivery Order Confirmed!"
+        });
       } else {
         setIsConfirmOpen(false);
         setFeedback({
@@ -224,15 +232,16 @@ export default function RefillPad({
     {
       label: "Round Refill (Mineral)",
       qty: roundRefill,
-      unitPrice: activePricing.refill,
-      subtotal: roundRefill * activePricing.refill
+      unitPrice: activePricing.refill_delivery,
+      subtotal: roundRefill * activePricing.refill_delivery
     },
     {
       label: "Slim Refill (Mineral)",
       qty: slimRefill,
-      unitPrice: activePricing.refill,
-      subtotal: slimRefill * activePricing.refill
+      unitPrice: activePricing.refill_delivery,
+      subtotal: slimRefill * activePricing.refill_delivery
     },
+
     {
       label: "New Round Container",
       qty: newRound,
@@ -316,20 +325,20 @@ export default function RefillPad({
                 Mineral Water Refills
               </span>
               <span className="text-[11px] font-mono text-neutral-500">
-                ₱{activePricing.refill} / refill
+                ₱{activePricing.refill_delivery} Del / ₱{activePricing.refill_walk_in} Walk-in
               </span>
             </div>
 
             <div className="grid grid-cols-2 gap-2">
               <RefillStepper
                 label="Round Gallon"
-                subtitle={`₱${activePricing.refill}`}
+                subtitle={`₱${activePricing.refill_delivery} Del / ₱${activePricing.refill_walk_in} Walk-in`}
                 value={roundRefill}
                 onChange={setRoundRefill}
               />
               <RefillStepper
                 label="Slim Gallon"
-                subtitle={`₱${activePricing.refill}`}
+                subtitle={`₱${activePricing.refill_delivery} Del / ₱${activePricing.refill_walk_in} Walk-in`}
                 value={slimRefill}
                 onChange={setSlimRefill}
               />
@@ -666,6 +675,7 @@ export default function RefillPad({
         totalAmount={totalAmount}
         paymentMethod={paymentMethod}
         paymentStatus={paymentStatus}
+        pricing={activePricing}
       />
     </div>
   );
