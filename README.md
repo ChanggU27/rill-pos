@@ -2,6 +2,19 @@
 
 Rill POS is a point-of-sale and operations dashboard for a water refilling station. Station staff and administrators use it to record refill and retail orders, manage active delivery and walk-in queues, track inventory stock and audit logs, maintain customer records, and review revenue analytics.
 
+**Live demo:** [rill-pos-demo.vercel.app](https://rill-pos-demo.vercel.app) (uses disposable sample data with a one-click **Try Demo** button).
+
+## Screenshots
+
+### POS Dashboard
+![Rill POS Dashboard](docs/screenshots/dashboard-ss.jpg)
+
+### Orders Ledger & Analytics
+![Rill POS Orders Ledger](docs/screenshots/ordersledger-ss.jpg)
+
+### Customers
+![Rill POS Customers](docs/screenshots/customers-ss.jpg)
+
 ## Features
 
 - **POS & Order Queue (`/dashboard`)**: Create `delivery` and `walk_in` orders for round/slim 5-gallon refills, new containers, and bottled water (`500ml`, `1L`); settle unpaid orders via `cash` or `online`; revert paid orders or cancel orders with admin PIN authorization.
